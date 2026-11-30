@@ -403,7 +403,8 @@ export function getUI(): () => UIObject {
         }
       };
     }
-    case "www.alicesw.com":
+    // www.alicesw.com 原先在这里跳过 diyquge 模板书页的 #age-gate-iframe 年龄验证浮层；
+    // 2026-11 全站改版为 Next.js 后该浮层已不存在，直接走 default 即可。
     case "pornhulu.com":
     case "xn--yhqvcx66l.xnxnxn7.xyz":
     case "321dh.org": {

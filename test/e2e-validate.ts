@@ -148,6 +148,21 @@ const TEST_CASES: TestCase[] = [
     expectScriptInjected: true,
     validateMetadata: validateMarumaruMetadata,
   },
+  {
+    // alicesw (爱丽丝书屋) - 2026-11 全站由 diyquge 模板重构为 Next.js App Router：
+    // 书页 /novel/{id}.html → /books/{book_no}，正文页 /read/{chapter_id}，
+    // 书页 SSR 只渲染前 10 章，完整目录走 /api/v1/books/{id}/chapters。
+    // 回归：旧规则的选择器（div.novel_title / ul.mulu_list / div.read-content）
+    // 在新版页面全部不存在，点下载没有任何反应（issue #1008）。
+    // 因为元数据分散在 SSR DOM 和 JSON API 两处，这里不走通用 DOM 校验，
+    // 改为在页面上下文里复刻规则的请求并校验（见 validateAliceSwMetadata）。
+    name: "alicesw-novel-page",
+    url: "https://www.alicesw.com/books/181028",
+    waitForSelector: "#nd-button",
+    timeout: 60000,
+    expectScriptInjected: true,
+    validateMetadata: validateAliceSwMetadata,
+  },
 ];
 
 // ─── 元数据验证函数 ───────────────────────────────────────
@@ -1064,6 +1079,206 @@ async function validateMarumaruMetadata(
       `简介="${String(result.synopsis).slice(0, 24)}", ` +
       `封面="${String(result.coverUrl).slice(0, 56)}", ` +
       `CDN 段落=${result.cdnParagraphs}, 内联段落=${result.apiProbe?.count ?? "n/a"}` +
+      (notes.length ? ` [${notes.join("; ")}]` : "")
+    : issues.join("; ");
+
+  return { passed, details };
+}
+
+/**
+ * alicesw (爱丽丝书屋) 元数据校验。
+ * 新版站点是 Next.js App Router：元数据在书页 SSR DOM 里（构建期哈希模块类名，
+ * 只能子串匹配），完整目录和正文在 JSON API 里。这里两边都复刻规则的取法验一遍。
+ */
+async function validateAliceSwMetadata(
+  page: Page
+): Promise<{ passed: boolean; details: string }> {
+  const issues: string[] = [];
+  const notes: string[] = [];
+
+  const result = await page.evaluate(async () => {
+    const out: Record<string, any> = {};
+
+    // ── 书页 SSR DOM ──
+    out.pathname = location.pathname;
+    out.bookname =
+      (
+        document.querySelector('h1[class*="page_title"]') as HTMLElement | null
+      )?.innerText.trim() || null;
+    out.ogTitle =
+      document
+        .querySelector('meta[property="og:title"]')
+        ?.getAttribute("content")
+        ?.trim() || null;
+
+    const credits = Array.from(
+      document.querySelectorAll<HTMLElement>('[class*="page_credit"]')
+    ).map((credit) => ({
+      label: credit.firstElementChild?.textContent?.trim() ?? "",
+      value: credit.querySelector("a")?.innerText?.trim() ?? "",
+    }));
+    out.credits = credits;
+    // 作者行是靠 <span>作者</span> 前缀认出来的，不能直接取第一个 a（那是分类）
+    out.author =
+      credits.find((c) => c.label.startsWith("作者"))?.value || null;
+    out.category =
+      credits.find((c) => c.label.startsWith("分类"))?.value || null;
+
+    out.intro =
+      (
+        document.querySelector('p[class*="page_summary"]') as HTMLElement | null
+      )?.innerText.trim() || null;
+    out.coverUrl =
+      document
+        .querySelector('meta[property="og:image"]')
+        ?.getAttribute("content") || null;
+
+    // 书页只渲染前 10 章，完整目录走接口
+    out.ssrChapterRows = document.querySelectorAll(
+      'a[class*="ChapterList_row"]'
+    ).length;
+    out.staleSelectors = {
+      novelTitle: !!document.querySelector("div.novel_title"),
+      muluList: !!document.querySelector("ul.mulu_list"),
+      readContent: !!document.querySelector("div.read-content"),
+    };
+
+    // ── JSON API（复刻规则） ──
+    const bookNo = location.pathname.match(/\/books\/([^/?#]+)/)?.[1];
+    out.bookNo = bookNo ?? null;
+    if (!bookNo) return out;
+
+    const byNoResp = await fetch(
+      `/api/v1/books/by-no/${encodeURIComponent(bookNo)}`,
+      { headers: { Accept: "application/json" } }
+    );
+    out.byNoStatus = byNoResp.status;
+    const byNoBody = await byNoResp.json().catch(() => null);
+    const book = byNoBody?.data ?? null;
+    out.apiBookId = book?.id ?? null;
+    out.apiBookname = book?.title ?? null;
+    out.apiAuthor = book?.author_name ?? null;
+    out.apiCover = book?.cover_url ?? null;
+    out.apiIntro = book?.synopsis ?? null;
+    out.totalChapters = book?.total_chapters ?? null;
+
+    if (!out.apiBookId) return out;
+
+    const listResp = await fetch(`/api/v1/books/${out.apiBookId}/chapters`, {
+      headers: { Accept: "application/json" },
+    });
+    out.listStatus = listResp.status;
+    const listBody = await listResp.json().catch(() => null);
+    const chapters: any[] = Array.isArray(listBody?.data)
+      ? listBody.data
+      : Array.isArray(listBody?.data?.items)
+        ? listBody.data.items
+        : [];
+    out.chapterCount = chapters.length;
+    out.firstChapter = chapters[0]
+      ? { id: chapters[0].id, title: chapters[0].display_title ?? chapters[0].title }
+      : null;
+    out.lastChapter = chapters[chapters.length - 1]
+      ? {
+          id: chapters[chapters.length - 1].id,
+          title:
+            chapters[chapters.length - 1].display_title ??
+            chapters[chapters.length - 1].title,
+        }
+      : null;
+    // 目录顺序：规则直接按接口返回顺序编号
+    out.ascending = chapters.every(
+      (c: any, i: number) =>
+        i === 0 ||
+        Number(chapters[i - 1].chapter_index ?? 0) <= Number(c.chapter_index ?? 0)
+    );
+
+    if (!chapters[0]?.id) return out;
+
+    // ── 正文接口（复刻 chapterParse） ──
+    const detailResp = await fetch(`/api/v1/chapters/${chapters[0].id}`, {
+      headers: { Accept: "application/json" },
+    });
+    out.detailStatus = detailResp.status;
+    const detailBody = await detailResp.json().catch(() => null);
+    const detail = detailBody?.data ?? null;
+    out.canRead = detail?.can_read ?? null;
+    const content: string = detail?.content ?? "";
+    out.contentLength = content.length;
+    out.contentParagraphs = content
+      .split("\n")
+      .filter((s: string) => s.trim()).length;
+    out.contentHead = content.split("\n").find((s: string) => s.trim()) ?? "";
+    // 站点会在正文里插零宽字符水印，规则必须剥掉
+    out.hasZeroWidth = /[\u200B-\u200F\u202A-\u202F\u2060-\u2064\u206A-\u206F\uFEFF]/.test(content);
+
+    return out;
+  });
+
+  if (!result.bookNo) {
+    issues.push("无法从 URL 解析 book_no");
+  }
+  if (!result.bookname || String(result.bookname).length < 2) {
+    issues.push(`书名异常: "${result.bookname || "(空)"}"`);
+  }
+  if (!result.author) {
+    issues.push("作者为空（作者/分类元信息行没取到）");
+  }
+  if (!result.category) {
+    issues.push("分类为空（说明元信息行定位错了）");
+  }
+  if (!result.intro || String(result.intro).length < 5) {
+    issues.push(`简介异常: "${result.intro || "(空)"}"`);
+  }
+  if (!result.coverUrl || !String(result.coverUrl).includes("/api/v1/media/")) {
+    issues.push(`封面URL异常: "${result.coverUrl || "(空)"}"`);
+  }
+  if (result.ssrChapterRows < 1) {
+    issues.push(`书页目录行为 0: ${result.ssrChapterRows}`);
+  }
+  if (result.byNoStatus !== 200) {
+    issues.push(`作品接口异常: HTTP ${result.byNoStatus}`);
+  }
+  if (result.listStatus !== 200) {
+    issues.push(`目录接口异常: HTTP ${result.listStatus}`);
+  }
+  if (!result.chapterCount || result.chapterCount < 10) {
+    issues.push(`目录章节数不足: ${result.chapterCount}`);
+  }
+  if (result.totalChapters && result.chapterCount < result.totalChapters) {
+    issues.push(
+      `目录不完整: ${result.chapterCount} < total_chapters ${result.totalChapters}`
+    );
+  }
+  if (!result.ascending) {
+    issues.push("目录未按 chapter_index 升序返回");
+  }
+  if (result.detailStatus !== 200) {
+    issues.push(`正文接口异常: HTTP ${result.detailStatus}`);
+  }
+  if (!result.canRead) {
+    issues.push("首章 can_read 为 false");
+  }
+  if (!result.contentLength || result.contentLength < 100) {
+    issues.push(`正文长度异常: ${result.contentLength}`);
+  }
+  if (result.contentParagraphs < 3) {
+    issues.push(`正文段落数不足: ${result.contentParagraphs}`);
+  }
+  if (result.hasZeroWidth) {
+    notes.push("正文仍含零宽字符水印（规则必须剥离）");
+  }
+  if (result.staleSelectors?.novelTitle || result.staleSelectors?.muluList) {
+    notes.push("页面上仍存在旧版 diyquge 选择器（改版可能回滚了）");
+  }
+
+  const passed = issues.length === 0;
+  const details = passed
+    ? `书名="${result.bookname}", 作者="${result.author}", 分类="${result.category}", ` +
+      `目录=${result.chapterCount}/${result.totalChapters ?? "?"}(SSR ${result.ssrChapterRows}), ` +
+      `正文=${result.contentLength}字/${result.contentParagraphs}段, ` +
+      `简介="${String(result.intro).slice(0, 20)}…", ` +
+      `封面="${String(result.coverUrl).slice(-40)}"` +
       (notes.length ? ` [${notes.join("; ")}]` : "")
     : issues.join("; ");
 
