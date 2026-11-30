@@ -136,6 +136,18 @@ const TEST_CASES: TestCase[] = [
     expectScriptInjected: true,
     validateMetadata: validateBookkorMetadata,
   },
+  {
+    // marumaru (마루마루) - 韩国原创小说站，Vite SPA，首屏 #root 为空，
+    // 元数据全部来自站点 JSON API，所以这里不走 DOM 选择器，改为在页面
+    // 上下文里复刻规则的请求并校验（见 validateMarumaruMetadata）。
+    // 域名是 marumaruNNN.com 镜像池，旧编号会 301 到当前主域。
+    name: "marumaru-novel-page",
+    url: "https://marumaru113.com/novel/24754?order=desc",
+    waitForSelector: "#nd-button",
+    timeout: 60000,
+    expectScriptInjected: true,
+    validateMetadata: validateMarumaruMetadata,
+  },
 ];
 
 // ─── 元数据验证函数 ───────────────────────────────────────
@@ -873,6 +885,189 @@ async function validateBookkorMetadata(
     // 首屏目录懒加载只渲染 10 话
     chapterCountMin: 5,
   });
+}
+
+/**
+ * marumaru (마루마루) 元数据验证。
+ *
+ * 站点是 Vite SPA，首屏 `#root` 为空，书名/作者/封面/目录都不在 DOM 里，
+ * validateMetadataCommon 的 DOM 选择器一条都用不上，所以在页面上下文里
+ * 复刻规则的请求链路逐段校验：
+ *   /api/works/{id} → episodesUrl → 每章的 reader 接口 / 正文 CDN
+ *
+ * 重点验证两种正文存放位置都通（目录里 embed_url 是 CDN 地址的走快路；
+ * ready===true 但 embed_url 指向 reader API 的，正文内联在 item.body 里，
+ * 只认 embed_url 会漏掉近一半章节），以及两种正文排版都能切出段落。
+ */
+async function validateMarumaruMetadata(
+  page: Page
+): Promise<{ passed: boolean; details: string }> {
+  const issues: string[] = [];
+  const notes: string[] = [];
+
+  const result = await page.evaluate(async () => {
+    const headers = { Accept: "application/json", "X-Site": "marumaru" };
+    const out: Record<string, any> = {};
+
+    const workId = location.pathname.match(/\/novel\/(\d+)/)?.[1];
+    out.workId = workId ?? null;
+
+    const workResp = await fetch(`/api/works/${workId}`, { headers });
+    out.workStatus = workResp.status;
+    const workData = await workResp.json();
+    const work = workData?.work ?? {};
+    out.bookname = work.title ?? null;
+    out.author = work.author ?? null;
+    out.coverUrl = work.coverUrl ?? null;
+    out.genres = work.genres ?? null;
+    out.synopsis = workData?.synopsis ?? null;
+
+    const episodesUrl = workData?.episodesUrl;
+    out.episodesUrl = episodesUrl ?? null;
+    if (!episodesUrl) return out;
+
+    const listUrl = `${episodesUrl}${episodesUrl.includes("?") ? "&" : "?"}mask=show`;
+    const listResp = await fetch(listUrl, { headers });
+    out.listStatus = listResp.status;
+    const listData = await listResp.json();
+    const episodes: any[] = Array.isArray(listData?.episodes)
+      ? listData.episodes
+      : [];
+    out.episodeCount = episodes.length;
+
+    const isBodyUrl = (u: any) =>
+      typeof u === "string" &&
+      /^https?:\/\//.test(u) &&
+      !/\/api\/v1\/reader\//.test(u);
+
+    // 目录顺序不固定，规则必须按 number 升序重排后才能用
+    const numbers = episodes.map((e) => Number(e.number) || 0);
+    out.sortedAsc = numbers.every(
+      (n: number, i: number) => i === 0 || numbers[i - 1] <= n
+    );
+
+    const cdn = episodes.filter((e) => isBodyUrl(e.embed_url));
+    const apiHostedReady = episodes.filter(
+      (e) => !isBodyUrl(e.embed_url) && e.ready === true
+    );
+    out.cdnCount = cdn.length;
+    out.apiHostedReadyCount = apiHostedReady.length;
+
+    // 复刻 chapterParse：先问单章接口，正文可能在 item.body，也可能再给一个 CDN 地址
+    const probe = async (ep: any) => {
+      const apiUrl = episodesUrl.replace(/\/works\/\d+$/, `/episodes/${ep.id}`);
+      const resp = await fetch(apiUrl, { headers });
+      const item = (await resp.json())?.item ?? {};
+      let blocks: { text?: string }[] | null = null;
+      if (Array.isArray(item.body) && item.body.length > 0) {
+        blocks = item.body;
+      } else if (isBodyUrl(item.embed_url)) {
+        const bodyResp = await fetch(item.embed_url);
+        blocks = [{ text: await bodyResp.text() }];
+      }
+      if (!blocks) return null;
+      const paragraphs: string[] = [];
+      for (const b of blocks) {
+        for (const p of (b?.text ?? "").split(/\n+/)) {
+          const t = p.trim();
+          if (t) paragraphs.push(t);
+        }
+      }
+      return { count: paragraphs.length, head: paragraphs[0] ?? "" };
+    };
+
+    // 快路：目录 embed_url 直接是 CDN 地址
+    if (cdn.length > 0) {
+      const ep = cdn[0];
+      const bodyResp = await fetch(ep.embed_url);
+      out.cdnBodyStatus = bodyResp.status;
+      const text = (await bodyResp.text()).replace(/^\uFEFF/, "").trim();
+      out.cdnParagraphs = text.split(/\n+/).filter((s) => s.trim()).length;
+      out.cdnHead = text.split(/\n+/).find((s) => s.trim()) ?? "";
+    }
+
+    // 慢路：ready===true 但 embed_url 指向 reader API，正文在 item.body 里
+    if (apiHostedReady.length > 0) {
+      const ep = apiHostedReady[0];
+      out.apiProbe = await probe(ep);
+      out.apiProbeNumber = ep.number ?? null;
+    }
+
+    // 空章节：ready===false 时 reader 接口应返回 body: [] 且没有 embed_url
+    const empty = episodes.find((e) => e.ready !== true);
+    if (empty) {
+      const apiUrl = episodesUrl.replace(/\/works\/\d+$/, `/episodes/${empty.id}`);
+      const resp = await fetch(apiUrl, { headers });
+      const item = (await resp.json())?.item ?? {};
+      out.emptyHasBody = Array.isArray(item.body) && item.body.length > 0;
+      out.emptyHasEmbed = isBodyUrl(item.embed_url);
+    }
+    return out;
+  });
+
+  if (!result.workId) {
+    issues.push("无法从 URL 解析作品 ID");
+  }
+  if (result.workStatus !== 200) {
+    issues.push(`作品接口异常: HTTP ${result.workStatus}`);
+  }
+  if (!result.bookname || String(result.bookname).length < 2) {
+    issues.push(`书名异常: "${result.bookname || "(空)"}"`);
+  }
+  if (result.author === "未知作者") {
+    issues.push(`作者为默认值: "${result.author}"`);
+  }
+  if (!result.author) {
+    // 该站确实有作者字段为 null 的作品（保存层会补「未知作者」），只提示不判失败
+    notes.push("站点未提供作者信息");
+  }
+  if (!result.synopsis || String(result.synopsis).length < 5) {
+    issues.push(`简介异常: "${result.synopsis || "(空)"}"`);
+  }
+  if (!result.coverUrl || !String(result.coverUrl).includes("storagewebtoon")) {
+    issues.push(`封面URL异常: "${result.coverUrl || "(空)"}"`);
+  }
+  if (result.listStatus !== 200) {
+    issues.push(`目录接口异常: HTTP ${result.listStatus}`);
+  }
+  if ((result.episodeCount as number) < 100) {
+    issues.push(`章节数不足: ${result.episodeCount} < 100`);
+  }
+  if (!result.sortedAsc) {
+    issues.push("目录未按话数升序返回（规则的升序重排是必需的）");
+  }
+  if (result.cdnCount === 0 && result.apiHostedReadyCount === 0) {
+    issues.push("没有可下载章节（ready 全部为 false）");
+  }
+  if (result.cdnBodyStatus !== 200) {
+    issues.push(`正文 CDN 异常: HTTP ${result.cdnBodyStatus}`);
+  }
+  if ((result.cdnParagraphs as number) < 3) {
+    issues.push(`正文 CDN 段落数不足: ${result.cdnParagraphs}`);
+  }
+  if (
+    result.apiHostedReadyCount > 0 &&
+    (!result.apiProbe || (result.apiProbe.count as number) < 3)
+  ) {
+    issues.push(
+      `正文内联在 item.body 的章节取不到内容: ${JSON.stringify(result.apiProbe)}`
+    );
+  }
+  if (result.emptyHasBody || result.emptyHasEmbed) {
+    issues.push("ready===false 的章节却返回了正文（跳过逻辑会失效）");
+  }
+
+  const passed = issues.length === 0;
+  const details = passed
+    ? `书名="${result.bookname}", 作者="${result.author ?? "(站点未提供)"}", ` +
+      `章节=${result.episodeCount}(CDN ${result.cdnCount} / 内联正文 ${result.apiHostedReadyCount}), ` +
+      `简介="${String(result.synopsis).slice(0, 24)}", ` +
+      `封面="${String(result.coverUrl).slice(0, 56)}", ` +
+      `CDN 段落=${result.cdnParagraphs}, 内联段落=${result.apiProbe?.count ?? "n/a"}` +
+      (notes.length ? ` [${notes.join("; ")}]` : "")
+    : issues.join("; ");
+
+  return { passed, details };
 }
 
 // ─── 工具函数 ─────────────────────────────────────────────

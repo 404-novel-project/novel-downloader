@@ -944,6 +944,12 @@ export async function getRule(): Promise<BaseRuleClass> {
         ruleClass = bookkor();
         break;
       }
+      // marumaru 多域名匹配 (marumaruNNN.com，含 www.)
+      if (/^(?:www\.)?marumaru\d+\.com$/.test(host)) {
+        const { marumaru } = await import("../rules/special/original/marumaru");
+        ruleClass = marumaru;
+        break;
+      }
       throw new Error("Not Found Rule!");
     }
   }

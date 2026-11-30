@@ -317,6 +317,7 @@
   ],
   "include": [
     "/^https?:\\/\\/(?:www\\.)?booktoki\\d+\\.com\\/novel\\//",
+    "/^https?:\\/\\/(?:www\\.)?marumaru\\d+\\.com\\/novel\\//",
     "/^https?:\\/\\/[\\w-]+\\.bookkor\\.com\\//"
   ],
   "exclude": [
