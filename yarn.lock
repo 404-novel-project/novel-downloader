@@ -3854,15 +3854,15 @@ __metadata:
   linkType: hard
 
 "http-proxy-middleware@npm:^4.1.1":
-  version: 4.2.0
-  resolution: "http-proxy-middleware@npm:4.2.0"
+  version: 4.2.2
+  resolution: "http-proxy-middleware@npm:4.2.2"
   dependencies:
     debug: ^4.4.3
-    httpxy: ^0.5.4
+    httpxy: ^0.5.6
     is-glob: ^4.0.3
     is-plain-obj: ^4.1.0
     micromatch: ^4.0.8
-  checksum: 9a9fe1227dcd1fc156801193df34336fee28d7ad354312173b1f4760957bc69b03248492c8e09b21e83edea9945d8a383220cb8dfab9469a26255bac8444656a
+  checksum: 4905ed04baabc24eb02574d7fa9287185f20cea6b0953c934614a6ef1977c08d26c9c8abbec337714dec20fc8335f178305796daa1be52708c1911817b1ceacd
   languageName: node
   linkType: hard
 
@@ -3886,10 +3886,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"httpxy@npm:^0.5.4":
-  version: 0.5.5
-  resolution: "httpxy@npm:0.5.5"
-  checksum: 02d20bbfe5c66d310701cea6b860891fc8678a0b4897fad160c2b68eb81c09c93794006449f5d107af654d187de8cd6370468a052014833fa406861c761690b6
+"httpxy@npm:^0.5.6":
+  version: 0.5.6
+  resolution: "httpxy@npm:0.5.6"
+  checksum: 8fbd011dab5d06a198debd57d75144af713399f50ba3b90b85e8215e5d1a4aa4aec7d83bb93eb9d2df0077687b4b071af16c47411c55bd5fa5fa6239143dc1c4
   languageName: node
   linkType: hard
 
