@@ -18,7 +18,7 @@ import { _GM_xmlhttpRequest } from "../../../lib/GM";
 import { AttachmentClass } from "../../../main/Attachment";
 import { sleep } from "../../../lib/misc";
 import {
-    fetchFanqieChapterContent,
+    getFanqieVipChapterContent,
     type FanqieChapterRequestDetails,
 } from "./fanqieApi";
 
@@ -114,16 +114,14 @@ export class fanqie extends BaseRuleClass {
         const contentRaw = document.createElement('div');
         if (isVIP) {
             log.debug('未购买SVIP,尝试第三方API获取章节内容');
-            const id = chapterUrl.match(/\/(\d{15,20})(?:[/?#]|$)/)?.[1];
-            const result = id
-                ? await fetchFanqieChapterContent(id, requestFanqieChapter)
-                : null;
-            if (result) {
-                log.debug(`第三方API获取章节内容成功: ${result.source}`);
-                content = result.content;
+            const { content, source } = await getFanqieVipChapterContent(
+                chapterUrl,
+                requestFanqieChapter
+            );
+            if (source) {
+                log.debug(`第三方API获取章节内容成功: ${source}`);
             } else {
                 log.debug('所有第三方API均未获取到章节内容');
-                content = '你没有购买SVIP,且第三方API获取章节内容失败';
             }
             if (content.includes('\n'))
                 contentRaw.innerText = content;

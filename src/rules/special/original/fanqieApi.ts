@@ -130,3 +130,22 @@ export async function fetchFanqieChapterContent(
 
     return null;
 }
+
+export async function getFanqieVipChapterContent(
+    chapterUrl: string,
+    request: FanqieChapterRequest
+): Promise<{ content: string; source: string | null }> {
+    const chapterId = chapterUrl.match(/\/reader\/(\d{15,20})(?:[/?#]|$)/)?.[1];
+    const result = chapterId
+        ? await fetchFanqieChapterContent(chapterId, request)
+        : null;
+
+    if (result) {
+        return result;
+    }
+
+    return {
+        content: "你没有购买SVIP,且第三方API获取章节内容失败",
+        source: null,
+    };
+}

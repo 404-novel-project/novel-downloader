@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
     fetchFanqieChapterContent,
+    getFanqieVipChapterContent,
     parseFanqieChapterResponse,
     type FanqieChapterRequest,
 } from "../src/rules/special/original/fanqieApi";
@@ -81,4 +82,35 @@ test("stops after the first source returns usable content", async () => {
 
     assert.deepEqual(result, { content: "正文", source: "fanqietc" });
     assert.equal(calls, 1);
+});
+
+test("returns VIP content and source for a valid chapter URL", async () => {
+    const request: FanqieChapterRequest = async () =>
+        JSON.stringify({ data: { content: "正文" } });
+
+    const result = await getFanqieVipChapterContent(
+        "https://fanqienovel.com/reader/7290485058534965760",
+        request
+    );
+
+    assert.deepEqual(result, { content: "正文", source: "fanqietc" });
+});
+
+test("returns failure content without requesting for an invalid chapter URL", async () => {
+    let called = false;
+    const request: FanqieChapterRequest = async () => {
+        called = true;
+        return JSON.stringify({ data: { content: "正文" } });
+    };
+
+    const result = await getFanqieVipChapterContent(
+        "https://fanqienovel.com/page/7290485058534965760",
+        request
+    );
+
+    assert.deepEqual(result, {
+        content: "你没有购买SVIP,且第三方API获取章节内容失败",
+        source: null,
+    });
+    assert.equal(called, false);
 });
