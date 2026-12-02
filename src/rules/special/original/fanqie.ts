@@ -17,6 +17,10 @@ import { getFrameContentConditionWithWindow } from "../../../lib/http";
 import { _GM_xmlhttpRequest } from "../../../lib/GM";
 import { AttachmentClass } from "../../../main/Attachment";
 import { sleep } from "../../../lib/misc";
+import {
+    fetchFanqieChapterContent,
+    type FanqieChapterRequestDetails,
+} from "./fanqieApi";
 
 export class fanqie extends BaseRuleClass {
     public constructor() {
@@ -110,37 +114,17 @@ export class fanqie extends BaseRuleClass {
         const contentRaw = document.createElement('div');
         if (isVIP) {
             log.debug('未购买SVIP,尝试第三方API获取章节内容');
-            const id = chapterUrl.match(/\d+/);
-            const url = `https://tt.sjmyzq.cn/api/raw_full?item_id=${id}`;
-            const result: string = await new Promise((resolve) => {
-                _GM_xmlhttpRequest({
-                    url: url,
-                    method: "GET",
-                    onload: function (response) {
-                        if (response.status === 200) {
-                            resolve(response.responseText);
-                        } else {
-                            log.error(response);
-                            resolve('');
-                        }
-                    },
-                });
-            });
-            let json = null;
-            let content: string;
-            try {
-                json = JSON.parse(result);
-            } catch (error) {
-                log.error('JSON.parse(result) error', error);
-            }
-            const data = json?.data ?? null;
-            if (!data) {
-                log.debug(url, result);
+            const id = chapterUrl.match(/\/(\d{15,20})(?:[/?#]|$)/)?.[1];
+            const result = id
+                ? await fetchFanqieChapterContent(id, requestFanqieChapter)
+                : null;
+            if (result) {
+                log.debug(`第三方API获取章节内容成功: ${result.source}`);
+                content = result.content;
+            } else {
+                log.debug('所有第三方API均未获取到章节内容');
                 content = '你没有购买SVIP,且第三方API获取章节内容失败';
             }
-            else if (data.need_pay)
-                content = '你没有购买SVIP,且第三方API未购买VIP';
-            else content = data.content;
             if (content.includes('\n'))
                 contentRaw.innerText = content;
             else contentRaw.innerHTML = content;
@@ -184,6 +168,30 @@ export class fanqie extends BaseRuleClass {
         };
     }
 
+}
+
+function requestFanqieChapter({
+    url,
+    headers,
+    timeout,
+}: FanqieChapterRequestDetails): Promise<string> {
+    return new Promise((resolve, reject) => {
+        _GM_xmlhttpRequest({
+            url,
+            method: "GET",
+            headers,
+            timeout,
+            onload: (response) => {
+                if (response.status >= 200 && response.status < 300) {
+                    resolve(response.responseText);
+                } else {
+                    reject(new Error(`HTTP ${response.status}`));
+                }
+            },
+            onerror: (error) => reject(error),
+            ontimeout: () => reject(new Error("Fanqie API request timeout")),
+        });
+    });
 }
 
 async function getFont(

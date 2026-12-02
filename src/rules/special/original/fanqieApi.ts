@@ -1,0 +1,132 @@
+export interface FanqieChapterRequestDetails {
+    url: string;
+    headers?: Record<string, string>;
+    timeout: number;
+}
+
+export type FanqieChapterRequest = (
+    details: FanqieChapterRequestDetails
+) => Promise<string>;
+
+interface FanqieChapterApiSource {
+    name: string;
+    buildUrl: (chapterId: string) => string;
+    headers?: Record<string, string>;
+    timeout: number;
+}
+
+const FANQIE_CHAPTER_API_SOURCES: FanqieChapterApiSource[] = [
+    {
+        name: "fanqietc",
+        buildUrl: (chapterId) =>
+            `https://api.fanqietc.com/proxy?api=default&action=content&item_id=${encodeURIComponent(chapterId)}`,
+        headers: {
+            "X-API-Token": "fqtc_7nKp2mQ8xR4vL6wT1yZ3bC5dF0hJ8aE9uI3kM7",
+            Origin: "https://fanqietc.com",
+            Referer: "https://fanqietc.com/",
+        },
+        timeout: 10000,
+    },
+    {
+        name: "biek",
+        buildUrl: (chapterId) =>
+            `https://biek.top/api/fq.php?action=content&item_id=${encodeURIComponent(chapterId)}`,
+        headers: {
+            Referer: "https://biek.top/",
+        },
+        timeout: 15000,
+    },
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function parseFanqieChapterResponse(response: string): string | null {
+    let payload: unknown;
+    try {
+        payload = JSON.parse(response);
+    } catch {
+        return null;
+    }
+
+    if (!isRecord(payload)) {
+        return null;
+    }
+
+    const code = payload.code;
+    if (
+        code !== undefined &&
+        code !== null &&
+        String(code) !== "0" &&
+        String(code) !== "200"
+    ) {
+        return null;
+    }
+
+    const data = isRecord(payload.data) ? payload.data : payload;
+    if (
+        data.need_pay === true ||
+        data.need_pay === 1 ||
+        data.need_pay === "true"
+    ) {
+        return null;
+    }
+
+    const content = data.content;
+    if (typeof content !== "string" || !content.trim()) {
+        return null;
+    }
+
+    const text = content
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .trim();
+    if (!text) {
+        return null;
+    }
+
+    const errorMarkers = [
+        "你没有购买SVIP",
+        "请登录后阅读",
+        "登录后阅读",
+        "购买本章",
+        "订阅本章",
+        "内容不存在",
+        "章节不存在",
+        "获取章节内容失败",
+        "未知的 action",
+    ];
+    if (errorMarkers.some((marker) => text.includes(marker))) {
+        return null;
+    }
+
+    return content;
+}
+
+export async function fetchFanqieChapterContent(
+    chapterId: string,
+    request: FanqieChapterRequest
+): Promise<{ content: string; source: string } | null> {
+    if (!/^\d{15,20}$/.test(chapterId)) {
+        return null;
+    }
+
+    for (const source of FANQIE_CHAPTER_API_SOURCES) {
+        try {
+            const response = await request({
+                url: source.buildUrl(chapterId),
+                headers: source.headers,
+                timeout: source.timeout,
+            });
+            const content = parseFanqieChapterResponse(response);
+            if (content) {
+                return { content, source: source.name };
+            }
+        } catch {
+            // Try the next independent source.
+        }
+    }
+
+    return null;
+}
