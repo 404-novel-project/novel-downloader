@@ -11,8 +11,8 @@ import { Status } from "../../main/main";
 
 interface MkRuleClassOptions {
   bookUrl: string;
-  bookname: string;
-  author: string;
+  bookname: string | (() => string);
+  author: string | (() => string);
   introDom?: HTMLElement;
   introDomPatch?: (introDom: HTMLElement) => HTMLElement;
   coverUrl: string | null;
@@ -46,8 +46,8 @@ interface MkRuleClassOptions {
 
 export function mkRuleClass({
   bookUrl,
-  bookname,
-  author,
+  bookname: booknameOption,
+  author: authorOption,
   introDom,
   introDomPatch,
   coverUrl,
@@ -149,6 +149,11 @@ export function mkRuleClass({
         throw Error("未发现 getIndexUrls 或 getIndexPages");
       }
 
+      // 动态书页可能在拉取目录期间才填入题名和作者，整本书和各章使用同一份结果。
+      const bookname =
+        typeof booknameOption === "function" ? booknameOption() : booknameOption;
+      const author =
+        typeof authorOption === "function" ? authorOption() : authorOption;
       const chapters: Chapter[] = [];
       let chapterNumber = 0;
       let sectionNumber = 0;
