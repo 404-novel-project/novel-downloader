@@ -17,22 +17,20 @@ interface FanqieChapterApiSource {
 
 const FANQIE_CHAPTER_API_SOURCES: FanqieChapterApiSource[] = [
     {
-        name: "fanqietc",
+        name: "rain",
         buildUrl: (chapterId) =>
-            `https://api.fanqietc.com/proxy?api=default&action=content&item_id=${encodeURIComponent(chapterId)}`,
+            `https://v3.rain.ink/fanqie/?apikey=b35a409d7459828256baac070dd0a133ab501d8b1ff546c5a2802321194d3b5c&type=4&itemid=${encodeURIComponent(chapterId)}`,
         headers: {
-            "X-API-Token": "fqtc_7nKp2mQ8xR4vL6wT1yZ3bC5dF0hJ8aE9uI3kM7",
-            Origin: "https://fanqietc.com",
-            Referer: "https://fanqietc.com/",
+            Referer: "https://v3.rain.ink/",
         },
-        timeout: 10000,
+        timeout: 15000,
     },
     {
-        name: "biek",
+        name: "gofq",
         buildUrl: (chapterId) =>
-            `https://biek.top/api/fq.php?action=content&item_id=${encodeURIComponent(chapterId)}`,
+            `https://gofq.52dns.cc/content?item_id=${encodeURIComponent(chapterId)}`,
         headers: {
-            Referer: "https://biek.top/",
+            Referer: "https://gofq.52dns.cc/",
         },
         timeout: 15000,
     },
@@ -78,7 +76,14 @@ export function parseFanqieChapterResponse(response: string): string | null {
         return null;
     }
 
-    const text = content
+    const cleanedContent = content
+        .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, "")
+        .trim();
+    if (!cleanedContent) {
+        return null;
+    }
+
+    const text = cleanedContent
         .replace(/<[^>]*>/g, " ")
         .replace(/&nbsp;/gi, " ")
         .trim();
@@ -101,7 +106,7 @@ export function parseFanqieChapterResponse(response: string): string | null {
         return null;
     }
 
-    return content;
+    return cleanedContent;
 }
 
 export async function fetchFanqieChapterContent(

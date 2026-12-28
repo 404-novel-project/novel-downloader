@@ -9,23 +9,27 @@ import {
     type FanqieChapterRequest,
 } from "../src/rules/special/original/fanqieApi";
 
-test("parses the fanqietc plain-text response", () => {
+test("parses the Rain plain-text response", () => {
     const response = JSON.stringify({
+        code: "0",
         data: { content: "第一段\n第二段" },
     });
 
     assert.equal(parseFanqieChapterResponse(response), "第一段\n第二段");
 });
 
-test("parses the biek.top HTML response", () => {
+test("parses the gofq HTML response and strips its chapter header", () => {
     const response = JSON.stringify({
         code: 0,
-        content: "<p>第一段</p><p>第二段</p>",
+        data: {
+            content:
+                "<header><div class=\"tt-title\">章节标题</div></header><article><p>第一段</p><p>第二段</p></article>",
+        },
     });
 
     assert.equal(
         parseFanqieChapterResponse(response),
-        "<p>第一段</p><p>第二段</p>"
+        "<article><p>第一段</p><p>第二段</p></article>"
     );
 });
 
@@ -52,10 +56,13 @@ test("falls back to the second source when the first request fails", async () =>
     const requests: string[] = [];
     const request: FanqieChapterRequest = async ({ url }) => {
         requests.push(url);
-        if (url.includes("fanqietc")) {
+        if (url.includes("rain.ink")) {
             throw new Error("HTTP 502");
         }
-        return JSON.stringify({ code: 0, content: "<p>正文</p>" });
+        return JSON.stringify({
+            code: 0,
+            data: { content: "<article><p>正文</p></article>" },
+        });
     };
 
     const result = await fetchFanqieChapterContent(
@@ -63,17 +70,20 @@ test("falls back to the second source when the first request fails", async () =>
         request
     );
 
-    assert.deepEqual(result, { content: "<p>正文</p>", source: "biek" });
+    assert.deepEqual(result, {
+        content: "<article><p>正文</p></article>",
+        source: "gofq",
+    });
     assert.equal(requests.length, 2);
-    assert.match(requests[0], /fanqietc/);
-    assert.match(requests[1], /biek\.top/);
+    assert.match(requests[0], /rain\.ink/);
+    assert.match(requests[1], /gofq\.52dns\.cc/);
 });
 
 test("stops after the first source returns usable content", async () => {
     let calls = 0;
     const request: FanqieChapterRequest = async () => {
         calls++;
-        return JSON.stringify({ data: { content: "正文" } });
+        return JSON.stringify({ code: "0", data: { content: "正文" } });
     };
 
     const result = await fetchFanqieChapterContent(
@@ -81,20 +91,20 @@ test("stops after the first source returns usable content", async () => {
         request
     );
 
-    assert.deepEqual(result, { content: "正文", source: "fanqietc" });
+    assert.deepEqual(result, { content: "正文", source: "rain" });
     assert.equal(calls, 1);
 });
 
 test("returns VIP content and source for a valid chapter URL", async () => {
     const request: FanqieChapterRequest = async () =>
-        JSON.stringify({ data: { content: "正文" } });
+        JSON.stringify({ code: "0", data: { content: "正文" } });
 
     const result = await getFanqieVipChapterContent(
         "https://fanqienovel.com/reader/7290485058534965760",
         request
     );
 
-    assert.deepEqual(result, { content: "正文", source: "fanqietc" });
+    assert.deepEqual(result, { content: "正文", source: "rain" });
 });
 
 test("rejects without requesting when the chapter URL is invalid", async () => {
