@@ -5,6 +5,7 @@ on:
     types: [created]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -35,4 +36,9 @@ jobs:
           fi
 
           head_sha="$(gh pr view "$pr_number" --json headRefOid --jq '.headRefOid')"
+          base_branch="$(gh pr view "$pr_number" --json baseRefName --jq '.baseRefName')"
           gh pr merge "$pr_number" --merge --match-head-commit "$head_sha"
+
+          if [[ "$base_branch" == "master" ]]; then
+            gh workflow run build-and-deploy.yml --ref master
+          fi
