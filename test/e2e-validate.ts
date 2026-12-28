@@ -6,6 +6,10 @@ import { dirname } from "path";
 import { execSync, spawn } from "node:child_process";
 import got from "got";
 import CryptoJS from "crypto-js";
+import {
+  readAliceSwChapter,
+  resolveAliceSwChapterApi,
+} from "../src/rules/onePageWithMultiIndexPage/original/aliceswReader";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -150,12 +154,11 @@ const TEST_CASES: TestCase[] = [
   },
   {
     // alicesw (爱丽丝书屋) - 2026-11 全站由 diyquge 模板重构为 Next.js App Router：
-    // 书页 /novel/{id}.html → /books/{book_no}，正文页 /read/{chapter_id}，
+    // 书页 /novel/{id}.html → /books/{book_no}，正文页 /read/{chapter_no}，
     // 书页 SSR 只渲染前 10 章，完整目录走 /api/v1/books/{id}/chapters。
     // 回归：旧规则的选择器（div.novel_title / ul.mulu_list / div.read-content）
     // 在新版页面全部不存在，点下载没有任何反应（issue #1008）。
-    // 因为元数据分散在 SSR DOM 和 JSON API 两处，这里不走通用 DOM 校验，
-    // 改为在页面上下文里复刻规则的请求并校验（见 validateAliceSwMetadata）。
+    // 分别校验书页、完整目录和书页中的正文客户端（见 validateAliceSwMetadata）。
     name: "alicesw-novel-page",
     url: "https://www.alicesw.com/books/181028",
     waitForSelector: "#nd-button",
@@ -1087,8 +1090,7 @@ async function validateMarumaruMetadata(
 
 /**
  * alicesw (爱丽丝书屋) 元数据校验。
- * 新版站点是 Next.js App Router：元数据在书页 SSR DOM 里（构建期哈希模块类名，
- * 只能子串匹配），完整目录和正文在 JSON API 里。这里两边都复刻规则的取法验一遍。
+ * 对照书页首屏核对完整目录，再使用下载规则的站点客户端校验首章。
  */
 async function validateAliceSwMetadata(
   page: Page
@@ -1134,9 +1136,10 @@ async function validateAliceSwMetadata(
         ?.getAttribute("content") || null;
 
     // 书页只渲染前 10 章，完整目录走接口
-    out.ssrChapterRows = document.querySelectorAll(
+    const rows = document.querySelectorAll<HTMLAnchorElement>(
       'a[class*="ChapterList_row"]'
-    ).length;
+    );
+    out.ssrChapterRows = rows.length;
     out.staleSelectors = {
       novelTitle: !!document.querySelector("div.novel_title"),
       muluList: !!document.querySelector("ul.mulu_list"),
@@ -1175,43 +1178,20 @@ async function validateAliceSwMetadata(
         ? listBody.data.items
         : [];
     out.chapterCount = chapters.length;
-    out.firstChapter = chapters[0]
-      ? { id: chapters[0].id, title: chapters[0].display_title ?? chapters[0].title }
-      : null;
-    out.lastChapter = chapters[chapters.length - 1]
-      ? {
-          id: chapters[chapters.length - 1].id,
-          title:
-            chapters[chapters.length - 1].display_title ??
-            chapters[chapters.length - 1].title,
-        }
-      : null;
-    // 目录顺序：规则直接按接口返回顺序编号
-    out.ascending = chapters.every(
-      (c: any, i: number) =>
-        i === 0 ||
-        Number(chapters[i - 1].chapter_index ?? 0) <= Number(c.chapter_index ?? 0)
+    const chapterNos = chapters.map((c) => c.chapter_no ?? c.id);
+    out.validChapterNos = chapterNos.every((no) => /^[1-9]\d*$/.test(String(no)));
+    out.linksMatch = Array.from(rows).every(
+      (row, i) => row.pathname === `/read/${chapterNos[i]}`
+    );
+    // chapter_no 用于阅读链接，chapter_number 才是目录顺序。
+    const numbers = chapters.map((c) => Number(c.chapter_number ?? c.chapter_index));
+    out.ascending = numbers.every(
+      (n, i) => Number.isFinite(n) && (i === 0 || numbers[i - 1] <= n)
     );
 
-    if (!chapters[0]?.id) return out;
-
-    // ── 正文接口（复刻 chapterParse） ──
-    const detailResp = await fetch(`/api/v1/chapters/${chapters[0].id}`, {
-      headers: { Accept: "application/json" },
-    });
-    out.detailStatus = detailResp.status;
-    const detailBody = await detailResp.json().catch(() => null);
-    const detail = detailBody?.data ?? null;
-    out.canRead = detail?.can_read ?? null;
-    const content: string = detail?.content ?? "";
-    out.contentLength = content.length;
-    out.contentParagraphs = content
-      .split("\n")
-      .filter((s: string) => s.trim()).length;
-    out.contentHead = content.split("\n").find((s: string) => s.trim()) ?? "";
-    // 站点会在正文里插零宽字符水印，规则必须剥掉
-    out.hasZeroWidth = /[\u200B-\u200F\u202A-\u202F\u2060-\u2064\u206A-\u206F\uFEFF]/.test(content);
-
+    if (out.validChapterNos && chapterNos.length) {
+      out.firstUrl = new URL(`/read/${chapterNos[0]}`, location.origin).href;
+    }
     return out;
   });
 
@@ -1250,23 +1230,36 @@ async function validateAliceSwMetadata(
       `目录不完整: ${result.chapterCount} < total_chapters ${result.totalChapters}`
     );
   }
+  if (!result.validChapterNos) {
+    issues.push("目录缺少有效的 chapter_no 或旧版 id");
+  }
+  if (!result.linksMatch) {
+    issues.push("目录章节编号与书页阅读链接不一致");
+  }
   if (!result.ascending) {
-    issues.push("目录未按 chapter_index 升序返回");
+    issues.push("目录章序缺失或未按 chapter_number / chapter_index 升序返回");
   }
-  if (result.detailStatus !== 200) {
-    issues.push(`正文接口异常: HTTP ${result.detailStatus}`);
-  }
-  if (!result.canRead) {
-    issues.push("首章 can_read 为 false");
-  }
-  if (!result.contentLength || result.contentLength < 100) {
-    issues.push(`正文长度异常: ${result.contentLength}`);
-  }
-  if (result.contentParagraphs < 3) {
-    issues.push(`正文段落数不足: ${result.contentParagraphs}`);
-  }
-  if (result.hasZeroWidth) {
-    notes.push("正文仍含零宽字符水印（规则必须剥离）");
+  if (result.firstUrl) {
+    const api = await page.evaluateHandle(resolveAliceSwChapterApi);
+    try {
+      const chapter = await page.evaluate(readAliceSwChapter, {
+        url: result.firstUrl,
+        api,
+      });
+      if ("unavailable" in chapter) {
+        issues.push(chapter.unavailable);
+      } else {
+        result.contentParagraphs = chapter.paragraphs.length;
+        result.contentLength = chapter.paragraphs.join("\n").length;
+        if (result.contentLength < 100 || result.contentParagraphs < 3) {
+          issues.push(`首章正文异常: ${result.contentLength}字/${result.contentParagraphs}段`);
+        }
+      }
+    } catch (error) {
+      issues.push(`首章读取失败: ${String(error)}`);
+    } finally {
+      await api.dispose();
+    }
   }
   if (result.staleSelectors?.novelTitle || result.staleSelectors?.muluList) {
     notes.push("页面上仍存在旧版 diyquge 选择器（改版可能回滚了）");

@@ -1,30 +1,21 @@
-// 爱丽丝书屋（www.alicesw.com）：
-// 2026-11 底全站由 diyquge 模板重构为 Next.js App Router 应用，旧规则全部失效
-// （issue #1008：详情页地址和页面结构都变了）：
-//   1. 书页路由 /novel/{id}.html → /books/{book_no}；
-//   2. 章节正文路由为 /read/{chapter_id}；
-//   3. 书页 SSR 只渲染前 10 章，完整目录由 JSON 接口按需拉取；
-//   4. 正文接口返回的是 \n 分段的纯文本，页面再在前端包成 div[data-indent-line]，
-//      而且文本里被插了一串零宽字符做水印，需要剥掉；
-//   5. 样式全是构建期哈希模块类名（page_title__4Sgj6 之类），只能做子串匹配。
-// 因此元数据继续从书页 DOM 取（SSR 渲染，同步可读），目录与正文改走站点 JSON API：
-//   GET /api/v1/books/by-no/{book_no}     作品信息（book_no → 内部 book_id）
-//   GET /api/v1/books/{book_id}/chapters  完整目录
-//   GET /api/v1/chapters/{chapter_id}     章节正文
-// 这三个路径取自站点自带的前端 bundle（static/chunks/2055-*.js 内 module 26320），
-// 与页面「展开全部目录」按钮走的是同一个调用，参数为空即可拿全量。
+// 爱丽丝书屋（www.alicesw.com）：书页 /books/{book_no} 只渲染前若干章。
+// 通过 /api/v1/books/by-no/{book_no} 取得内部 book_id，再请求 /api/v1/books/{book_id}/chapters。
+// /read/{chapter_no} 作为章节链接保留，下载正文时直接调用书页已加载的站点客户端。
 
-import { getHtmlDOM } from "../../lib/http";
+import type { GmWindow } from "../../global";
 import { log } from "../../log";
+import { ChapterAbortError } from "../../main/Chapter";
+import { ExpectError } from "../../main/main";
+import { readAliceSwBookInfo } from "./original/aliceswBook";
+import {
+  readAliceSwChapter,
+  resolveAliceSwChapterApi,
+} from "./original/aliceswReader";
 import { mkRuleClass } from "./template";
 
 const API_BASE = "/api/v1";
 const BOOK_NO_RE = /\/books\/([^/?#]+)/;
 const CHAPTER_ID_RE = /\/read\/(\d+)/;
-
-// 站点在正文里插入的零宽字符水印（含 bidi 控制符），不剥掉会写进 txt/epub
-const ZERO_WIDTH_RE =
-  /[\u200B-\u200F\u202A-\u202F\u2060-\u2064\u206A-\u206F\uFEFF]/g;
 
 const HTML_ESCAPE: Record<string, string> = {
   "&": "&amp;",
@@ -44,18 +35,16 @@ interface ApiVolume {
 }
 
 interface ApiChapter {
-  id: number;
+  chapter_no?: number;
+  id?: number;
   title?: string;
   display_title?: string;
+  display_number?: number;
+  chapter_number?: number;
   chapter_index?: number;
   volume?: ApiVolume | null;
   price?: number;
   is_free?: boolean;
-}
-
-interface ApiChapterDetail {
-  can_read?: boolean;
-  content?: string;
 }
 
 /** 接口统一包了一层 { data: ... }，列表接口的 data 可能是数组也可能是 { items: [] } */
@@ -87,27 +76,21 @@ const apiGet = async (path: string): Promise<any> => {
   return unwrapData(await resp.json());
 };
 
-/** book_no（URL 上那个）→ 内部 book_id，再拉完整目录 */
-const fetchCatalog = async (bookNo: string): Promise<ApiChapter[]> => {
-  const book = await apiGet(`/books/by-no/${encodeURIComponent(bookNo)}`);
-  const bookId = book?.id;
-  if (!bookId) {
-    throw new Error("alicesw 无法从 /books/by-no 解析 book_id");
-  }
-  return toArray(await apiGet(`/books/${bookId}/chapters`));
-};
-
-const buildCatalogDoc = (chapters: ApiChapter[]): Document => {
+const buildCatalogDoc = (chapters: ApiChapter[]): Document | null => {
   const parts: string[] = [];
-  let currentVolume: string | null = null;
+  let currentVolume = "";
 
   for (const chapter of chapters) {
+    // chapter_no 是阅读链接里的编号，chapter_number 只是章序。旧版目录用 id。
+    const chapterNo = String(chapter.chapter_no ?? chapter.id ?? "");
+    if (!/^[1-9]\d*$/.test(chapterNo)) {
+      continue;
+    }
     const volume = chapter.volume;
-    const volumeName =
-      volume && !volume.is_default ? (volume.title ?? "") : "";
+    const volumeName = volume && !volume.is_default ? (volume.title ?? "") : "";
     // 只有真有名有姓的分卷才包一层 section，默认卷直接铺在 body 下
     if (volumeName !== currentVolume) {
-      if (currentVolume !== null) {
+      if (currentVolume) {
         parts.push("</section>");
       }
       currentVolume = volumeName;
@@ -115,15 +98,20 @@ const buildCatalogDoc = (chapters: ApiChapter[]): Document => {
         parts.push(`<section data-volume="${escapeHtml(volumeName)}">`);
       }
     }
+    const chapterNumber =
+      chapter.display_number ?? chapter.chapter_number ?? chapter.chapter_index;
     const title =
       chapter.display_title ||
       chapter.title ||
-      (chapter.chapter_index ? `第${chapter.chapter_index}章` : "");
+      (chapterNumber != null ? `第${chapterNumber}章` : "");
     parts.push(
-      `<a data-chapter="${chapter.id}" data-title="${escapeHtml(
-        title
-      )}" href="https://www.alicesw.com/read/${chapter.id}"></a>`
+      `<a data-chapter="${chapterNo}" data-title="${escapeHtml(
+        title,
+      )}" href="https://www.alicesw.com/read/${chapterNo}"></a>`,
     );
+  }
+  if (parts.length === 0) {
+    return null;
   }
   if (currentVolume) {
     parts.push("</section>");
@@ -131,14 +119,14 @@ const buildCatalogDoc = (chapters: ApiChapter[]): Document => {
 
   return new DOMParser().parseFromString(
     `<html><body>${parts.join("")}</body></html>`,
-    "text/html"
+    "text/html",
   );
 };
 
 /** 接口失败时退回书页已经渲染出来的目录行（只有前若干章，总比没有强） */
 const buildDomCatalogDoc = (): Document | null => {
   const rows = Array.from(
-    document.querySelectorAll<HTMLAnchorElement>('a[class*="ChapterList_row"]')
+    document.querySelectorAll<HTMLAnchorElement>('a[class*="ChapterList_row"]'),
   );
   const parts = rows
     .map((row) => {
@@ -147,11 +135,11 @@ const buildDomCatalogDoc = (): Document | null => {
         return "";
       }
       const titleElem = row.querySelector<HTMLElement>(
-        '[class*="ChapterList_title"]'
+        '[class*="ChapterList_title"]',
       );
       const title = (titleElem ?? row).innerText.trim();
       return `<a data-chapter="${chapterId}" data-title="${escapeHtml(
-        title
+        title,
       )}" href="https://www.alicesw.com/read/${chapterId}"></a>`;
     })
     .filter((html) => html.length > 0);
@@ -160,76 +148,20 @@ const buildDomCatalogDoc = (): Document | null => {
   }
   return new DOMParser().parseFromString(
     `<html><body>${parts.join("")}</body></html>`,
-    "text/html"
+    "text/html",
   );
 };
 
-const textToContentDom = (rawText: string): HTMLElement => {
-  const paragraphs = rawText
-    .replace(ZERO_WIDTH_RE, "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .map((line) => `<p>${escapeHtml(line)}</p>`)
-    .join("");
-  const doc = new DOMParser().parseFromString(
-    `<div id="nd-alicesw-content">${paragraphs}</div>`,
-    "text/html"
-  );
-  return doc.querySelector("#nd-alicesw-content") as HTMLElement;
-};
-
-const fetchChapterDetail = async (
-  chapterId: string
-): Promise<ApiChapterDetail | null> => {
-  try {
-    return (await apiGet(`/chapters/${chapterId}`)) as ApiChapterDetail;
-  } catch (error) {
-    log.error(error);
-    return null;
-  }
-};
-
-/** 接口拿不到（未登录/付费章节/接口再变）时退回正文页的 SSR 结果 */
-const fetchContentFromReadPage = async (
-  chapterUrl: string
-): Promise<HTMLElement | null> => {
-  const doc = await getHtmlDOM(chapterUrl, "UTF-8");
-  const content = doc.querySelector('[class*="ChapterContent_content"]');
-  if (!content) {
-    return null;
-  }
-  return textToContentDom(content.textContent ?? "");
-};
-
-/** 书页元信息行：<div class="page_credit__*"><span>作者</span><a>禹岩</a></div> */
-const getCredit = (label: string): string => {
-  const credits = Array.from(
-    document.querySelectorAll<HTMLElement>('[class*="page_credit"]')
-  );
-  const target = credits.find((credit) =>
-    credit.firstElementChild?.textContent?.trim().startsWith(label)
-  );
-  return (
-    (target?.querySelector("a") as HTMLElement | null)?.innerText.trim() ?? ""
-  );
-};
-
-export const alicesw = () =>
-  mkRuleClass({
+export const alicesw = () => {
+  let api: ReturnType<typeof resolveAliceSwChapterApi> = null;
+  const bookNo = document.location.pathname.match(BOOK_NO_RE)?.[1];
+  let info: Awaited<ReturnType<typeof readAliceSwBookInfo>>;
+  return mkRuleClass({
     bookUrl: document.location.href,
-    bookname:
-      (
-        document.querySelector('h1[class*="page_title"]') as HTMLElement | null
-      )?.innerText.trim() ||
-      document
-        .querySelector('meta[property="og:title"]')
-        ?.getAttribute("content")
-        ?.trim() ||
-      "",
-    author: getCredit("作者"),
+    bookname: () => info.bookname,
+    author: () => info.author,
     introDom: document.querySelector(
-      'p[class*="page_summary"]'
+      'p[class*="page_summary"]',
     ) as HTMLParagraphElement,
     introDomPatch: (introDom) => introDom,
     coverUrl:
@@ -237,14 +169,37 @@ export const alicesw = () =>
         .querySelector('meta[property="og:image"]')
         ?.getAttribute("content") || null,
     getIndexPages: async () => {
-      const bookNo = document.location.pathname.match(BOOK_NO_RE)?.[1];
+      let bookId: number | undefined;
       let indexDoc: Document | null = null;
       if (bookNo) {
         try {
-          indexDoc = buildCatalogDoc(await fetchCatalog(bookNo));
+          const book = await apiGet(
+            `/books/by-no/${encodeURIComponent(bookNo)}`,
+          );
+          bookId = book?.id;
+          if (!bookId) {
+            throw new Error("alicesw 无法从 /books/by-no 解析 book_id");
+          }
+          const chapters = await apiGet(`/books/${bookId}/chapters`);
+          indexDoc = buildCatalogDoc(toArray(chapters));
         } catch (error) {
           log.error(error);
         }
+      }
+      info = await readAliceSwBookInfo({
+        bookNo,
+        loadDetail: async () => {
+          if (!bookId) return null;
+          try {
+            return await apiGet(`/books/${bookId}`);
+          } catch (error) {
+            log.error(error);
+            return null;
+          }
+        },
+      });
+      if (bookNo !== document.location.pathname.match(BOOK_NO_RE)?.[1]) {
+        throw new ExpectError("alicesw 解析目录时已切换书页，请重新下载");
       }
       const doc = indexDoc ?? buildDomCatalogDoc();
       return doc ? [doc] : [];
@@ -253,24 +208,42 @@ export const alicesw = () =>
     getAName: (aElem) => aElem.getAttribute("data-title") ?? "",
     getSections: (doc) => doc.querySelectorAll("section[data-volume]"),
     getSName: (sElem) => sElem.getAttribute("data-volume") ?? "",
-    getContentFromUrl: async (chapterUrl) => {
-      const chapterId = chapterUrl.match(CHAPTER_ID_RE)?.[1];
-      if (chapterId) {
-        const detail = await fetchChapterDetail(chapterId);
-        if (detail?.can_read && detail.content) {
-          return textToContentDom(detail.content);
+    getContentFromUrl: async (url) => {
+      if (!api) {
+        try {
+          api = resolveAliceSwChapterApi();
+          if (!api && document.readyState !== "complete") {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            api ??= resolveAliceSwChapterApi();
+          }
+        } catch {
+          api = null;
         }
       }
-      try {
-        return await fetchContentFromReadPage(chapterUrl);
-      } catch (error) {
-        log.error(error);
-        return null;
+      const result = await readAliceSwChapter({ url, api });
+      if ("unavailable" in result) {
+        const gm = window as GmWindow;
+        if (result.stop && gm.downloading && !gm.stopFlag.aborted) {
+          // 站点拒绝访问时，不再为后续章节重复发送请求。
+          gm.stopController.abort();
+          alert(
+            `${result.unavailable}。本次下载已停止，请确认可正常阅读后刷新书页重试。`,
+          );
+        }
+        throw new ChapterAbortError(result.unavailable);
       }
+      const content = document.createElement("div");
+      for (const text of result.paragraphs) {
+        const p = document.createElement("p");
+        p.textContent = text;
+        content.appendChild(p);
+      }
+      return content;
     },
     contentPatch: (content) => content,
-    concurrencyLimit: 3,
+    concurrencyLimit: 1,
     sleepTime: 300,
     language: "zh",
     nsfw: true,
   });
+};
