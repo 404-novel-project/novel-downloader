@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
     fetchFanqieChapterContent,
+    getFanqieLoginState,
     getFanqieVipChapterContent,
     parseFanqieChapterResponse,
     type FanqieChapterRequest,
@@ -96,21 +97,49 @@ test("returns VIP content and source for a valid chapter URL", async () => {
     assert.deepEqual(result, { content: "正文", source: "fanqietc" });
 });
 
-test("returns failure content without requesting for an invalid chapter URL", async () => {
+test("rejects without requesting when the chapter URL is invalid", async () => {
     let called = false;
     const request: FanqieChapterRequest = async () => {
         called = true;
         return JSON.stringify({ data: { content: "正文" } });
     };
 
-    const result = await getFanqieVipChapterContent(
-        "https://fanqienovel.com/page/7290485058534965760",
-        request
+    await assert.rejects(
+        getFanqieVipChapterContent(
+            "https://fanqienovel.com/page/7290485058534965760",
+            request
+        ),
+        /章节 ID/
     );
-
-    assert.deepEqual(result, {
-        content: "你没有购买SVIP,且第三方API获取章节内容失败",
-        source: null,
-    });
     assert.equal(called, false);
+});
+
+test("rejects after every API source fails instead of returning placeholder content", async () => {
+    const request: FanqieChapterRequest = async () => {
+        throw new Error("HTTP 502");
+    };
+
+    await assert.rejects(
+        getFanqieVipChapterContent(
+            "https://fanqienovel.com/reader/7290485058534965760",
+            request
+        ),
+        /第三方 API 获取章节内容失败/
+    );
+});
+
+test("reads the Fanqie login state from the page initial state", () => {
+    assert.equal(
+        getFanqieLoginState({
+            common: { hasAuthentication: false, id: "" },
+        }),
+        false
+    );
+    assert.equal(
+        getFanqieLoginState({
+            common: { hasAuthentication: true, id: "123" },
+        }),
+        true
+    );
+    assert.equal(getFanqieLoginState(undefined), null);
 });

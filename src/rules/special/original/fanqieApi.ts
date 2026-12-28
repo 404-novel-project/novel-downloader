@@ -134,18 +134,31 @@ export async function fetchFanqieChapterContent(
 export async function getFanqieVipChapterContent(
     chapterUrl: string,
     request: FanqieChapterRequest
-): Promise<{ content: string; source: string | null }> {
+): Promise<{ content: string; source: string }> {
     const chapterId = chapterUrl.match(/\/reader\/(\d{15,20})(?:[/?#]|$)/)?.[1];
-    const result = chapterId
-        ? await fetchFanqieChapterContent(chapterId, request)
-        : null;
-
-    if (result) {
-        return result;
+    if (!chapterId) {
+        throw new Error("无法从章节地址中解析章节 ID");
     }
 
-    return {
-        content: "你没有购买SVIP,且第三方API获取章节内容失败",
-        source: null,
-    };
+    const result = await fetchFanqieChapterContent(chapterId, request);
+    if (!result) {
+        throw new Error("第三方 API 获取章节内容失败");
+    }
+
+    return result;
+}
+
+export function getFanqieLoginState(state: unknown): boolean | null {
+    if (!isRecord(state) || !isRecord(state.common)) {
+        return null;
+    }
+
+    const common = state.common;
+    if (typeof common.hasAuthentication === "boolean") {
+        return common.hasAuthentication;
+    }
+    if (typeof common.id === "string") {
+        return common.id.trim().length > 0;
+    }
+    return null;
 }

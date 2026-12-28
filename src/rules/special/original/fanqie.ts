@@ -18,6 +18,7 @@ import { _GM_xmlhttpRequest } from "../../../lib/GM";
 import { AttachmentClass } from "../../../main/Attachment";
 import { sleep } from "../../../lib/misc";
 import {
+    getFanqieLoginState,
     getFanqieVipChapterContent,
     type FanqieChapterRequestDetails,
 } from "./fanqieApi";
@@ -114,18 +115,31 @@ export class fanqie extends BaseRuleClass {
         const contentRaw = document.createElement('div');
         if (isVIP) {
             log.debug('未购买SVIP,尝试第三方API获取章节内容');
-            const { content, source } = await getFanqieVipChapterContent(
-                chapterUrl,
-                requestFanqieChapter
-            );
-            if (source) {
-                log.debug(`第三方API获取章节内容成功: ${source}`);
-            } else {
-                log.debug('所有第三方API均未获取到章节内容');
+            let result: { content: string; source: string };
+            try {
+                result = await getFanqieVipChapterContent(
+                    chapterUrl,
+                    requestFanqieChapter
+                );
+            } catch (error) {
+                const pageState =
+                    typeof unsafeWindow === "undefined"
+                        ? undefined
+                        : (unsafeWindow as unknown as { __INITIAL_STATE__?: unknown })
+                              .__INITIAL_STATE__;
+                const loginHint =
+                    getFanqieLoginState(pageState) === false
+                        ? "，当前未登录番茄小说"
+                        : "";
+                const message = error instanceof Error ? error.message : String(error);
+                throw new Error(`VIP 章节下载失败：${message}${loginHint}`, {
+                    cause: error,
+                });
             }
-            if (content.includes('\n'))
-                contentRaw.innerText = content;
-            else contentRaw.innerHTML = content;
+            log.debug(`第三方API获取章节内容成功: ${result.source}`);
+            if (result.content.includes('\n'))
+                contentRaw.innerText = result.content;
+            else contentRaw.innerHTML = result.content;
         } else {
             const textSelector = '.muye-reader-content';
             const html = await getFrameContentConditionWithWindow(chapterUrl, (frame) => {
