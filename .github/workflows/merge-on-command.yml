@@ -1,0 +1,38 @@
+name: Merge on command
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'ldm2060'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check comment and merge PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          comment_body="$(jq -r '.comment.body // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")"
+          normalized_comment="$(printf '%s' "$comment_body" | tr '[:upper:]' '[:lower:]')"
+          if [[ "$normalized_comment" != "merge" ]]; then
+            echo "Comment is not a merge command."
+            exit 0
+          fi
+
+          pr_number="$(jq -r '.issue.number' "$GITHUB_EVENT_PATH")"
+          pr_state="$(gh pr view "$pr_number" --json state --jq '.state')"
+          if [[ "$pr_state" != "OPEN" ]]; then
+            echo "PR #$pr_number is not open."
+            exit 0
+          fi
+
+          head_sha="$(gh pr view "$pr_number" --json headRefOid --jq '.headRefOid')"
+          gh pr merge "$pr_number" --merge --match-head-commit "$head_sha"
