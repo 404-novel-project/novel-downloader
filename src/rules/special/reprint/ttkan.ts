@@ -5,8 +5,9 @@ import { ggetHtmlDOM } from "../../../lib/http";
 import { introDomHandle } from "../../../lib/rule";
 import { log } from "../../../log";
 import { Book, BookAdditionalMetadate } from "../../../main/Book";
-import { Chapter } from "../../../main/Chapter";
+import { Chapter, ChapterAbortError } from "../../../main/Chapter";
 import { BaseRuleClass, ChapterParseObject } from "../../../rules";
+import { buildTtkanChapterUrl } from "./ttkanApi";
 
 export class Ttkan extends BaseRuleClass {
   public constructor() {
@@ -20,27 +21,44 @@ export class Ttkan extends BaseRuleClass {
     const language = host.split(".")[0] === "tw" ? "tw" : "cn"
     const bookUrl = location.href;
     const novelId = new URL(bookUrl).pathname.split("/")[3];
-    const bookname = $<HTMLHeadingElement>(".novel_info h1")!.innerText;
-    const author = $<HTMLMetaElement>('meta[name="og:novel:author"]')!.content;
+    const bookname =
+      $<HTMLHeadingElement>(".novel_info h1")?.innerText.trim() ||
+      $<HTMLMetaElement>('meta[property="og:novel:book_name"]')?.content?.trim() ||
+      "";
+    const author =
+      $<HTMLMetaElement>(
+        'meta[property="og:novel:author"], meta[name="og:novel:author"]'
+      )?.content?.trim() ||
+      $<HTMLAnchorElement>(
+        ".novel_info > div:nth-child(2) > ul > li:nth-child(2) a"
+      )?.textContent?.trim() ||
+      "";
     const intro = $<HTMLParagraphElement>(".description");
     const [introduction, introductionHTML] = await introDomHandle(intro);
 
-    const genre = (
-      $<HTMLSpanElement>(
-        ".novel_info > div:nth-child(2) > ul > li:nth-child(3)"
-      )!.childNodes[1] as Text
-    ).data;
+    const genre =
+      $<HTMLMetaElement>(
+        'meta[property="og:novel:category"], meta[name="og:novel:category"]'
+      )?.content?.trim() ||
+      $<HTMLAnchorElement>(
+        ".novel_info > div:nth-child(2) > ul > li:nth-child(3) a"
+      )?.textContent?.trim() ||
+      "";
     const additionalMetadate: BookAdditionalMetadate = {
-      tags: [genre],
+      tags: genre ? [genre] : [],
     };
-    const coverUrl = $<HTMLImageElement>(".novel_info amp-img")!.getAttribute(
-      "src"
-    )!;
-    getAttachment(coverUrl, this.attachmentMode, "cover-")
-      .then((coverClass) => {
-        additionalMetadate.cover = coverClass;
-      })
-      .catch((error) => log.error(error));
+    const coverUrl =
+      $<HTMLImageElement>(".novel_info amp-img")?.getAttribute("src") ??
+      $<HTMLMetaElement>('meta[property="og:image"], meta[name="og:image"]')
+        ?.content ??
+      "";
+    if (coverUrl) {
+      getAttachment(coverUrl, this.attachmentMode, "cover-")
+        .then((coverClass) => {
+          additionalMetadate.cover = coverClass;
+        })
+        .catch((error) => log.error(error));
+    }
 
     const chapters: Chapter[] = [];
     const tocUrl = `https://${host}/api/nq/amp_novel_chapters?language=${language}&novel_id=${novelId}&__amp_source_origin=https%3A%2F%2Fwww.ttkan.co`;
@@ -59,7 +77,7 @@ export class Ttkan extends BaseRuleClass {
       const chapter = new Chapter({
         bookUrl,
         bookname,
-        chapterUrl: `https://${host}/novel/user/page_direct?novel_id=${novelId}&page=${chapter_id}`,
+        chapterUrl: buildTtkanChapterUrl(host, novelId, chapter_id),
         chapterNumber: chapter_id,
         chapterName: chapter_name,
         isVIP: false,
@@ -98,7 +116,12 @@ export class Ttkan extends BaseRuleClass {
         "Accept-Language": "zh-CN",
       },
     });
-    const content = doc.querySelector(".content") as HTMLElement;
+    const content = doc.querySelector(".content") as HTMLElement | null;
+    if (!content) {
+      throw new ChapterAbortError(
+        "天天看小说章节页需要人机校验，请重新打开目录页完成验证后重试"
+      );
+    }
     rm("a", true, content);
     const ttkanAd =
       /[wWщшω]{0,3} ?[¸◆⊕●.•＿¤☢⊙▲✿★▪]? ?(?:[tTтⓣ] ?){2}[kKκКⓚ] ?[aAǎáдāΛⓐ] ?[nNⓝ] ?[¸◆⊕●.•＿¤☢⊙▲✿★▪]? ?[cCС￠℃] ?[oO〇○Ο] ?/gi;

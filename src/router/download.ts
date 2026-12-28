@@ -261,6 +261,16 @@ export async function getRule(): Promise<BaseRuleClass> {
       ruleClass = Ttkan;
       break;
     }
+    case "www.boluomao1.com":
+    case "boluomao1.com":
+    case "www.boluomao.com":
+    case "boluomao.com": {
+      const { boluomao } = await import(
+        "../rules/special/reprint/boluomao"
+      );
+      ruleClass = boluomao();
+      break;
+    }
 
     /* onePage */
     case "www.uukanshu.com": {
