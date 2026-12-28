@@ -5,10 +5,11 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1290
+// @version        5.2.1303
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
+// @include        /^https?:\/\/(?:www\.)?marumaru\d+\.com\/novel\//
 // @include        /^https?:\/\/[\w-]+\.bookkor\.com\//
 // @exclude        *://www.jjwxc.net/onebook.php?novelid=*&chapterid=*
 // @exclude        *://m.yuzhaige.cc/tag/*/
@@ -326,6 +327,10 @@
 // @match          *://www.ttkan.co/novel/chapters/*
 // @match          *://cn.ttkan.co/novel/chapters/*
 // @match          *://tw.ttkan.co/novel/chapters/*
+// @match          *://www.boluomao1.com/book/*.html
+// @match          *://boluomao1.com/book/*.html
+// @match          *://www.boluomao.com/book/*.html
+// @match          *://boluomao.com/book/*.html
 // @match          *://www.xbyuan.com/*/
 // @match          *://www.ruochu.com/book/*
 // @match          *://www.quanzhifashi.com/novel/*/
@@ -358,7 +363,7 @@
 // @match          *://www.xiguashuwu.com/book/*/
 // @match          *://www.rmkbr.com/*/*/
 // @match          *://www.fdhxs.com/*/*/
-// @match          *://www.alicesw.com/novel/*.html
+// @match          *://www.alicesw.com/books/*
 // @match          *://pornhulu.com/novel/*.html
 // @match          *://xn--yhqvcx66l.xnxnxn7.xyz/novel/*.html
 // @match          *://321dh.org/novel/*.html
@@ -4989,6 +4994,14 @@ async function getRule() {
       ruleClass = Ttkan;
       break;
     }
+    case "www.boluomao1.com":
+    case "boluomao1.com":
+    case "www.boluomao.com":
+    case "boluomao.com": {
+      const { boluomao } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/special/reprint/boluomao.ts")));
+      ruleClass = boluomao();
+      break;
+    }
     /* onePage */
     case "www.uukanshu.com": {
       const { uukanshu } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/uukanshu.ts")));
@@ -5646,6 +5659,11 @@ async function getRule() {
         ruleClass = bookkor();
         break;
       }
+      if (/^(?:www\.)?marumaru\d+\.com$/.test(host)) {
+        const { marumaru } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/special/original/marumaru.ts")));
+        ruleClass = marumaru;
+        break;
+      }
       throw new Error("Not Found Rule!");
     }
   }
@@ -6129,7 +6147,8 @@ function getUI() {
         }
       };
     }
-    case "www.alicesw.com":
+    // www.alicesw.com 原先在这里跳过 diyquge 模板书页的 #age-gate-iframe 年龄验证浮层；
+    // 2026-11 全站改版为 Next.js 后该浮层已不存在，直接走 default 即可。
     case "pornhulu.com":
     case "xn--yhqvcx66l.xnxnxn7.xyz":
     case "321dh.org": {
@@ -12460,6 +12479,86 @@ async function getFrameContentConditionWithWindow(url, stopCondition, sandboxs) 
 
 /***/ },
 
+/***/ "./src/lib/inlineStyle.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   h: () => (/* binding */ isHiddenInlineStyle)
+/* harmony export */ });
+
+function parseCssNumber(value) {
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function isTransparentColor(value) {
+  if (value === "transparent") {
+    return true;
+  }
+  if (/^#[0-9a-f]{4}$/.test(value)) {
+    return value.endsWith("0");
+  }
+  if (/^#[0-9a-f]{8}$/.test(value)) {
+    return value.endsWith("00");
+  }
+  const match = value.match(/^rgba?\((.*)\)$/);
+  if (!match) {
+    return false;
+  }
+  const inner = match[1].trim();
+  let alpha;
+  if (inner.includes("/")) {
+    alpha = inner.split("/").pop();
+  } else {
+    const parts = inner.split(",").map((part) => part.trim());
+    if (parts.length === 4) {
+      alpha = parts[3];
+    }
+  }
+  return alpha !== void 0 && parseCssNumber(alpha) === 0;
+}
+function isHiddenInlineStyle(styleText) {
+  if (!styleText) {
+    return false;
+  }
+  const declarations = /* @__PURE__ */ new Map();
+  for (const declaration of styleText.split(";")) {
+    const separatorIndex = declaration.indexOf(":");
+    if (separatorIndex <= 0) {
+      continue;
+    }
+    const property = declaration.slice(0, separatorIndex).trim().toLowerCase();
+    const value = declaration.slice(separatorIndex + 1).trim().toLowerCase().replace(/\s*!important\s*$/, "");
+    if (value) {
+      declarations.set(property, value);
+    }
+  }
+  const display = declarations.get("display");
+  if (display === "none") {
+    return true;
+  }
+  const visibility = declarations.get("visibility");
+  if (visibility === "hidden" || visibility === "collapse") {
+    return true;
+  }
+  const opacity = declarations.get("opacity");
+  if (opacity !== void 0 && parseCssNumber(opacity) === 0) {
+    return true;
+  }
+  const fontSize = declarations.get("font-size");
+  if (fontSize !== void 0 && parseCssNumber(fontSize) === 0) {
+    return true;
+  }
+  const color = declarations.get("color");
+  if (color !== void 0 && isTransparentColor(color)) {
+    return true;
+  }
+  return false;
+}
+
+
+/***/ },
+
 /***/ "./src/lib/misc.ts"
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -18364,39 +18463,134 @@ const trxs = () => (0,_template__WEBPACK_IMPORTED_MODULE_0__/* .mkRuleClass */ .
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony import */ var _template__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/rules/onePage/template.ts");
-/* harmony import */ var _lib_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/dom.ts");
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  uaa: () => (/* binding */ uaa)
+});
+
+// EXTERNAL MODULE: ./src/rules/onePage/template.ts
+var template = __webpack_require__("./src/rules/onePage/template.ts");
+;// ./src/rules/onePage/uaaApi.ts
+
+function parseUaaLimitCode(scriptText) {
+  const match = scriptText.match(
+    /window\.UAA_LIMIT\s*=\s*\{[^}]*?["']?code["']?\s*:\s*["']?(-?\d+)/
+  );
+  if (!match) {
+    return null;
+  }
+  const code = Number.parseInt(match[1], 10);
+  return Number.isNaN(code) ? null : code;
+}
+function isUaaReadableAccess(accessText) {
+  const access = (accessText ?? "").trim();
+  return access === "" || access === "\u6E38\u5BA2" || access === "\u6CE8\u518C\u4F1A\u5458";
+}
+
+// EXTERNAL MODULE: ./src/lib/dom.ts
+var dom = __webpack_require__("./src/lib/dom.ts");
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+;// ./src/rules/onePage/uaa.ts
 
 
 
+
+
+const firstText = (selectors) => {
+  for (const selector of selectors) {
+    const value = document.querySelector(selector)?.innerText.trim();
+    if (value) {
+      return value;
+    }
+  }
+  return "";
+};
+const getChapterLinks = () => {
+  const currentLinks = document.querySelectorAll(
+    "#ndcBody a.ndc-row[href*='/novel/chapter?id='], #ndcBody .ndc-row a[href*='/novel/chapter?id=']"
+  );
+  if (currentLinks.length > 0) {
+    return currentLinks;
+  }
+  return document.querySelectorAll("ul.catalog_ul a");
+};
+const getChapterName = (aElem) => {
+  const title = aElem.getAttribute("title")?.trim();
+  if (title) {
+    return title;
+  }
+  const name = aElem.querySelector(".ndc-name")?.textContent?.trim();
+  if (name) {
+    return name;
+  }
+  const clone = aElem.cloneNode(true);
+  clone.querySelectorAll(".ndc-acc").forEach((acc) => acc.remove());
+  return (clone.textContent ?? "").trim();
+};
 const uaa = () => {
-  return (0,_template__WEBPACK_IMPORTED_MODULE_0__/* .mkRuleClass */ .N)({
+  const chapterLinks = getChapterLinks();
+  const sectionElements = document.querySelectorAll("#ndcBody .ndc-vol__t");
+  const introDom = document.querySelector(".nd-synopsis") ?? document.querySelector("div.brief") ?? void 0;
+  const coverImg = document.querySelector(".nd-cover img") ?? document.querySelector(".cover_box img") ?? document.querySelector("img.cover");
+  const coverUrl = coverImg ? coverImg.src || coverImg.getAttribute("data-src") || coverImg.getAttribute("data-original") || null : null;
+  return (0,template/* mkRuleClass */.N)({
     bookUrl: document.location.href,
-    bookname: document.querySelector(".info_box h1").innerText.trim(),
-    author: document.querySelector(".info_box div a").innerText.trim(),
-    introDom: document.querySelector("div.brief"),
+    bookname: firstText([".nd-info h1", "h1.nd-t1", ".info_box h1"]),
+    author: firstText([".nd-author__lk", ".info_box div a"]).replace(
+      /^作者[:：]\s*/,
+      ""
+    ),
+    introDom,
     introDomPatch: (dom) => {
       return dom;
     },
-    coverUrl: document.querySelector("img.cover").src,
+    coverUrl,
     additionalMetadatePatch: (additionalMetadate) => {
-      additionalMetadate.tags = Array.from(document.querySelectorAll(".tag_box li")).map((e) => e.innerText);
+      additionalMetadate.tags = Array.from(
+        document.querySelectorAll(
+          "#ndTags a.nd-pill, .nd-tagline a[href*='tag='], .nd-pill[href*='tag='], .tag_box li"
+        )
+      ).map((element) => {
+        const clone = element.cloneNode(true);
+        clone.querySelectorAll("em").forEach((em) => em.remove());
+        return (clone.textContent ?? "").replace(/^#/, "").trim();
+      }).filter(Boolean);
       return additionalMetadate;
     },
-    aList: document.querySelectorAll("ul.catalog_ul a"),
-    sections: void 0,
-    getSName: void 0,
-    getContent: (doc) => doc.querySelector("div.article"),
+    aList: chapterLinks,
+    getAName: getChapterName,
+    getIsVIP: (aElem) => {
+      const row = aElem.closest(".ndc-row") ?? aElem.parentElement;
+      const access = aElem.querySelector(".ndc-acc")?.textContent ?? row?.querySelector(".ndc-acc")?.textContent;
+      const readable = isUaaReadableAccess(access);
+      return { isVIP: !readable, isPaid: false };
+    },
+    sections: sectionElements.length > 0 ? sectionElements : void 0,
+    getSName: sectionElements.length > 0 ? (sElem) => sElem.innerText.trim() : void 0,
+    getContent: (doc) => {
+      const scriptText = Array.from(doc.querySelectorAll("script")).map((script) => script.textContent ?? "").join("\n");
+      const limitCode = parseUaaLimitCode(scriptText);
+      if (limitCode !== null && limitCode !== 0) {
+        throw new Chapter/* ChapterAbortError */.g("UAA\u7AE0\u8282\u9700\u8981\u767B\u5F55\u3001\u8BA2\u9605\u6216\u9A8C\u8BC1\u540E\u67E5\u770B");
+      }
+      return doc.querySelector(".reader-chapseg .reader-body") ?? doc.querySelector(".reader-body") ?? doc.querySelector(".chapter_box .article") ?? doc.querySelector("div.article");
+    },
     contentPatch: (content) => {
-      (0,_lib_dom__WEBPACK_IMPORTED_MODULE_1__.rm)(".dizhi", true, content);
+      (0,dom.rm)(".dizhi", true, content);
+      content.querySelectorAll("p").forEach((paragraph) => {
+        if (/以下正文内容已隐藏|立即登录|开通VIP|解锁全站/.test(
+          paragraph.textContent || ""
+        )) {
+          paragraph.remove();
+        }
+      });
       return content;
-    }
+    },
+    needLogin: true
   });
 };
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "uaa", 0, /* binding */ uaa
-/* harmony export */ ]);
 
 
 /***/ },
@@ -19219,61 +19413,363 @@ const c69yuedu = () => (0,_template__WEBPACK_IMPORTED_MODULE_2__/* .mkRuleClass 
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/http.ts");
-/* harmony import */ var _template__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/rules/onePageWithMultiIndexPage/template.ts");
 
-
-
-const hasRenderedContent = (doc) => {
-  const content = doc?.querySelector("div.read-content");
-  if (!content) {
-    return false;
-  }
-  const text = content.innerText.trim();
-  const wordCount = Number(
-    doc?.querySelector(".j_chapterWordCut")?.textContent?.trim() || "0"
-  );
-  return text.length > 50 || wordCount > 0;
-};
-const alicesw = () => (0,_template__WEBPACK_IMPORTED_MODULE_1__/* .mkRuleClass */ .N)({
-  bookUrl: document.location.href,
-  bookname: document.querySelector("div.novel_title")?.innerText.trim(),
-  author: document.querySelector(
-    "div.box_info p:first-of-type > a:first-of-type"
-  )?.innerText.trim() || "",
-  introDom: document.querySelector("div.jianjie"),
-  introDomPatch: (introDom) => introDom,
-  coverUrl: document.querySelector("div.pic > img.fengmian2").src || null,
-  getIndexUrls: () => {
-    const chapterPageLink = document.querySelector(
-      "div.book_newchap > div.tit a"
-    );
-    if (!chapterPageLink) {
-      return [];
-    }
-    return [chapterPageLink.href];
-  },
-  getAList: (doc) => doc.querySelectorAll("ul.mulu_list > li > a"),
-  getContentFromUrl: async (chapterUrl) => {
-    const doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_0__/* .getFrameContentCondition */ .eF)(
-      chapterUrl,
-      (frame) => hasRenderedContent(frame.contentWindow?.document ?? null)
-    ).catch(() => null);
-    const content = doc?.querySelector(
-      "div.read-content"
-    );
-    return content ? document.importNode(content, true) : null;
-  },
-  contentPatch: (content) => content,
-  concurrencyLimit: 1,
-  sleepTime: 1e3,
-  language: "zh",
-  nsfw: true
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  alicesw: () => (/* binding */ alicesw)
 });
 
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "alicesw", 0, /* binding */ alicesw
-/* harmony export */ ]);
+// EXTERNAL MODULE: ./node_modules/loglevel/lib/loglevel.js
+var loglevel = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+var loglevel_default = /*#__PURE__*/__webpack_require__.n(loglevel);
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+// EXTERNAL MODULE: ./src/main/main.ts
+var main = __webpack_require__("./src/main/main.ts");
+;// ./src/rules/onePageWithMultiIndexPage/original/aliceswBook.ts
+
+async function readAliceSwBookInfo({
+  bookNo,
+  loadDetail
+}) {
+  const canonical = document.querySelector(
+    'link[rel="canonical"]'
+  );
+  const canonicalNo = canonical?.href.match(/\/books\/([^/?#]+)/)?.[1];
+  const currentPage = !canonicalNo || canonicalNo === bookNo;
+  const titles = [
+    document.querySelector('h1[class*="page_title"]')?.textContent,
+    document.querySelector('meta[property="og:title"]')?.getAttribute("content"),
+    document.title.match(/^(.+?)\s+-\s+爱丽丝书屋$/)?.[1]
+  ];
+  let bookname = currentPage ? titles.map((name) => name?.trim()).find(
+    (name) => name && !/^(?:text|txt)(?:\.(?:text|txt))?$/i.test(name)
+  ) : void 0;
+  const credit = Array.from(
+    document.querySelectorAll('[class*="page_credit"]')
+  ).find(
+    (row) => row.firstElementChild?.textContent?.trim().startsWith("\u4F5C\u8005")
+  );
+  let author = currentPage ? credit?.querySelector("a")?.textContent?.trim() : void 0;
+  if ((!bookname || !author) && loadDetail) {
+    const detail = await loadDetail();
+    if (detail && String(detail.book_no) === bookNo) {
+      bookname ||= detail.title?.trim();
+      author ||= detail.author?.pen_name?.trim();
+    }
+  }
+  return {
+    bookname: bookname || (bookNo ? `\u7231\u4E3D\u4E1D\u4E66\u5C4B-${bookNo}` : "\u672A\u547D\u540D\u5C0F\u8BF4"),
+    author: author || ""
+  };
+}
+
+;// ./src/rules/onePageWithMultiIndexPage/original/aliceswReader.ts
+
+function resolveAliceSwChapterApi() {
+  const page = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
+  const chunks = page.webpackChunk_N_E;
+  if (!Array.isArray(chunks)) return null;
+  const moduleIds = /* @__PURE__ */ new Set();
+  for (const [, modules] of chunks) {
+    for (const [id, factory] of Object.entries(modules)) {
+      if (typeof factory !== "function") continue;
+      const source = Function.prototype.toString.call(factory);
+      if (source.includes("/books/by-no/") && source.includes("/chapters/")) {
+        moduleIds.add(id);
+      }
+    }
+  }
+  if (moduleIds.size !== 1) return null;
+  const [moduleId] = moduleIds;
+  let api = null;
+  chunks.push([
+    [`nd-alicesw-${crypto.randomUUID()}`],
+    {},
+    (load) => {
+      const matches = Object.values(load(moduleId)).filter((method) => {
+        if (typeof method !== "function" || method.length !== 1) return false;
+        const source = Function.prototype.toString.call(method);
+        return /\.get\(["']\/chapters\/["']\.concat\([\w$]+\)\s*[,)]/.test(source) && !/\.(?:post|put|patch|delete)\(\s*["'`]\/chapters\//.test(source) && !source.includes("/unlock") && source.includes("can_read") && source.includes("content");
+      });
+      if (matches.length === 1) api = matches[0];
+    }
+  ]);
+  return api;
+}
+async function readAliceSwChapter({
+  url,
+  api,
+  timeoutMs = 3e4
+}) {
+  const target = new URL(url, location.href);
+  const chapterNo = Number(target.pathname.match(/^\/read\/([1-9]\d*)$/)?.[1]);
+  if (target.origin !== location.origin || !Number.isSafeInteger(chapterNo)) {
+    throw new Error("alicesw \u9605\u8BFB\u9875\u5730\u5740\u65E0\u6548");
+  }
+  if (document.querySelector('[class*="AdultNotice_dialog"]')) {
+    return { unavailable: "alicesw \u8BF7\u5148\u5728\u7AD9\u70B9\u5B8C\u6210\u5E74\u9F84\u786E\u8BA4", stop: true };
+  }
+  if (!api) {
+    return { unavailable: "alicesw \u672A\u627E\u5230\u4E66\u9875\u7684\u6B63\u6587\u8BFB\u53D6\u51FD\u6570", stop: true };
+  }
+  let chapter;
+  let timer;
+  const timeoutError = new Error("alicesw \u6B63\u6587\u8BF7\u6C42\u8D85\u65F6");
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = window.setTimeout(() => reject(timeoutError), timeoutMs);
+    });
+    chapter = await Promise.race([api(chapterNo), timeout]);
+  } catch (error) {
+    if (error === timeoutError) throw error;
+    const failure = error;
+    const status = failure?.response?.status ?? failure?.status;
+    const code = failure?.response?.data?.code ?? failure?.code;
+    if (status === 401) {
+      return { unavailable: "alicesw \u8BF7\u5148\u767B\u5F55\u540E\u518D\u4E0B\u8F7D", stop: true };
+    }
+    if (status === 403 || code === "BOOK_SOURCE_BLOCKED") {
+      return { unavailable: "alicesw \u7AD9\u70B9\u62D2\u7EDD\u4E86\u6B63\u6587\u8BF7\u6C42", stop: true };
+    }
+    if (status === 429) {
+      return { unavailable: "alicesw \u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5", stop: true };
+    }
+    if (status === 404) {
+      return { unavailable: "alicesw \u7AE0\u8282\u4E0D\u5B58\u5728\u6216\u5DF2\u4E0B\u67B6" };
+    }
+    throw new Error("alicesw \u6B63\u6587\u8BF7\u6C42\u5931\u8D25");
+  } finally {
+    window.clearTimeout(timer);
+  }
+  if (chapter?.chapter_no != null && Number(chapter.chapter_no) !== chapterNo) {
+    throw new Error("alicesw \u6B63\u6587\u4E0E\u8BF7\u6C42\u7684\u7AE0\u8282\u7F16\u53F7\u4E0D\u4E00\u81F4");
+  }
+  if (chapter?.can_read === false) {
+    return { unavailable: "alicesw \u7AE0\u8282\u672A\u89E3\u9501\u6216\u6682\u672A\u5F00\u653E" };
+  }
+  if (chapter?.can_read !== true || typeof chapter.content !== "string") {
+    throw new Error("alicesw \u6B63\u6587\u63A5\u53E3\u8FD4\u56DE\u683C\u5F0F\u5F02\u5E38");
+  }
+  let text = chapter.content;
+  if (/<(?:p|br|div|blockquote|h[1-6]|ul|ol|pre)\b[^>]*>/i.test(text)) {
+    const template = document.createElement("template");
+    template.innerHTML = text;
+    const body = template.content;
+    body.querySelectorAll("script,style,iframe,svg,object").forEach((el) => el.remove());
+    body.querySelectorAll("p,br,div,blockquote,h1,h2,h3,h4,h5,h6,li,pre").forEach((el) => {
+      if (el.tagName !== "BR") el.before("\n");
+      el.after("\n");
+    });
+    text = body.textContent ?? "";
+  }
+  const paragraphs = text.replace(
+    /[\u200B-\u200F\u202A-\u202F\u2060-\u2064\u206A-\u206F\uFEFF]/g,
+    ""
+  ).split(/\r?\n|\r/).map((line) => line.trim()).filter(Boolean);
+  if (!paragraphs.length) throw new Error("alicesw \u7AE0\u8282\u6B63\u6587\u4E3A\u7A7A");
+  return { paragraphs };
+}
+
+// EXTERNAL MODULE: ./src/rules/onePageWithMultiIndexPage/template.ts
+var template = __webpack_require__("./src/rules/onePageWithMultiIndexPage/template.ts");
+;// ./src/rules/onePageWithMultiIndexPage/alicesw.ts
+
+
+
+
+
+
+
+const API_BASE = "/api/v1";
+const BOOK_NO_RE = /\/books\/([^/?#]+)/;
+const CHAPTER_ID_RE = /\/read\/(\d+)/;
+const HTML_ESCAPE = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+};
+const escapeHtml = (value) => value.replace(/[&<>"']/g, (char) => HTML_ESCAPE[char]);
+const unwrapData = (body) => body && typeof body === "object" && "data" in body ? body.data : body;
+const toArray = (payload) => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (payload && typeof payload === "object") {
+    for (const key of ["items", "data", "chapters", "results"]) {
+      if (Array.isArray(payload[key])) {
+        return payload[key];
+      }
+    }
+  }
+  return [];
+};
+const apiGet = async (path) => {
+  const resp = await fetch(`${API_BASE}${path}`, {
+    headers: { Accept: "application/json" },
+    credentials: "same-origin"
+  });
+  if (!resp.ok) {
+    throw new Error(`alicesw API ${path} \u8FD4\u56DE HTTP ${resp.status}`);
+  }
+  return unwrapData(await resp.json());
+};
+const buildCatalogDoc = (chapters) => {
+  const parts = [];
+  let currentVolume = "";
+  for (const chapter of chapters) {
+    const chapterNo = String(chapter.chapter_no ?? chapter.id ?? "");
+    if (!/^[1-9]\d*$/.test(chapterNo)) {
+      continue;
+    }
+    const volume = chapter.volume;
+    const volumeName = volume && !volume.is_default ? volume.title ?? "" : "";
+    if (volumeName !== currentVolume) {
+      if (currentVolume) {
+        parts.push("</section>");
+      }
+      currentVolume = volumeName;
+      if (volumeName) {
+        parts.push(`<section data-volume="${escapeHtml(volumeName)}">`);
+      }
+    }
+    const chapterNumber = chapter.display_number ?? chapter.chapter_number ?? chapter.chapter_index;
+    const title = chapter.display_title || chapter.title || (chapterNumber != null ? `\u7B2C${chapterNumber}\u7AE0` : "");
+    parts.push(
+      `<a data-chapter="${chapterNo}" data-title="${escapeHtml(
+        title
+      )}" href="https://www.alicesw.com/read/${chapterNo}"></a>`
+    );
+  }
+  if (parts.length === 0) {
+    return null;
+  }
+  if (currentVolume) {
+    parts.push("</section>");
+  }
+  return new DOMParser().parseFromString(
+    `<html><body>${parts.join("")}</body></html>`,
+    "text/html"
+  );
+};
+const buildDomCatalogDoc = () => {
+  const rows = Array.from(
+    document.querySelectorAll('a[class*="ChapterList_row"]')
+  );
+  const parts = rows.map((row) => {
+    const chapterId = row.getAttribute("href")?.match(CHAPTER_ID_RE)?.[1];
+    if (!chapterId) {
+      return "";
+    }
+    const titleElem = row.querySelector(
+      '[class*="ChapterList_title"]'
+    );
+    const title = (titleElem ?? row).innerText.trim();
+    return `<a data-chapter="${chapterId}" data-title="${escapeHtml(
+      title
+    )}" href="https://www.alicesw.com/read/${chapterId}"></a>`;
+  }).filter((html) => html.length > 0);
+  if (parts.length === 0) {
+    return null;
+  }
+  return new DOMParser().parseFromString(
+    `<html><body>${parts.join("")}</body></html>`,
+    "text/html"
+  );
+};
+const alicesw = () => {
+  let api = null;
+  const bookNo = document.location.pathname.match(BOOK_NO_RE)?.[1];
+  let info;
+  return (0,template/* mkRuleClass */.N)({
+    bookUrl: document.location.href,
+    bookname: () => info.bookname,
+    author: () => info.author,
+    introDom: document.querySelector(
+      'p[class*="page_summary"]'
+    ),
+    introDomPatch: (introDom) => introDom,
+    coverUrl: document.querySelector('meta[property="og:image"]')?.getAttribute("content") || null,
+    getIndexPages: async () => {
+      let bookId;
+      let indexDoc = null;
+      if (bookNo) {
+        try {
+          const book = await apiGet(
+            `/books/by-no/${encodeURIComponent(bookNo)}`
+          );
+          bookId = book?.id;
+          if (!bookId) {
+            throw new Error("alicesw \u65E0\u6CD5\u4ECE /books/by-no \u89E3\u6790 book_id");
+          }
+          const chapters = await apiGet(`/books/${bookId}/chapters`);
+          indexDoc = buildCatalogDoc(toArray(chapters));
+        } catch (error) {
+          loglevel_default().error(error);
+        }
+      }
+      info = await readAliceSwBookInfo({
+        bookNo,
+        loadDetail: async () => {
+          if (!bookId) return null;
+          try {
+            return await apiGet(`/books/${bookId}`);
+          } catch (error) {
+            loglevel_default().error(error);
+            return null;
+          }
+        }
+      });
+      if (bookNo !== document.location.pathname.match(BOOK_NO_RE)?.[1]) {
+        throw new main/* ExpectError */.K5("alicesw \u89E3\u6790\u76EE\u5F55\u65F6\u5DF2\u5207\u6362\u4E66\u9875\uFF0C\u8BF7\u91CD\u65B0\u4E0B\u8F7D");
+      }
+      const doc = indexDoc ?? buildDomCatalogDoc();
+      return doc ? [doc] : [];
+    },
+    getAList: (doc) => doc.querySelectorAll("a[data-chapter]"),
+    getAName: (aElem) => aElem.getAttribute("data-title") ?? "",
+    getSections: (doc) => doc.querySelectorAll("section[data-volume]"),
+    getSName: (sElem) => sElem.getAttribute("data-volume") ?? "",
+    getContentFromUrl: async (url) => {
+      if (!api) {
+        try {
+          api = resolveAliceSwChapterApi();
+          if (!api && document.readyState !== "complete") {
+            await new Promise((resolve) => setTimeout(resolve, 1e3));
+            api ??= resolveAliceSwChapterApi();
+          }
+        } catch {
+          api = null;
+        }
+      }
+      const result = await readAliceSwChapter({ url, api });
+      if ("unavailable" in result) {
+        const gm = window;
+        if (result.stop && gm.downloading && !gm.stopFlag.aborted) {
+          gm.stopController.abort();
+          alert(
+            `${result.unavailable}\u3002\u672C\u6B21\u4E0B\u8F7D\u5DF2\u505C\u6B62\uFF0C\u8BF7\u786E\u8BA4\u53EF\u6B63\u5E38\u9605\u8BFB\u540E\u5237\u65B0\u4E66\u9875\u91CD\u8BD5\u3002`
+          );
+        }
+        throw new Chapter/* ChapterAbortError */.g(result.unavailable);
+      }
+      const content = document.createElement("div");
+      for (const text of result.paragraphs) {
+        const p = document.createElement("p");
+        p.textContent = text;
+        content.appendChild(p);
+      }
+      return content;
+    },
+    contentPatch: (content) => content,
+    concurrencyLimit: 1,
+    sleepTime: 300,
+    language: "zh",
+    nsfw: true
+  });
+};
 
 
 /***/ },
@@ -19787,8 +20283,8 @@ const novelup = () => {
 
 function mkRuleClass({
   bookUrl,
-  bookname,
-  author,
+  bookname: booknameOption,
+  author: authorOption,
   introDom,
   introDomPatch,
   coverUrl,
@@ -19879,6 +20375,8 @@ function mkRuleClass({
       } else {
         throw Error("\u672A\u53D1\u73B0 getIndexUrls \u6216 getIndexPages");
       }
+      const bookname = typeof booknameOption === "function" ? booknameOption() : booknameOption;
+      const author = typeof authorOption === "function" ? authorOption() : authorOption;
       const chapters = [];
       let chapterNumber = 0;
       let sectionNumber = 0;
@@ -22233,21 +22731,150 @@ class faloo extends _rules__WEBPACK_IMPORTED_MODULE_9__/* .BaseRuleClass */ .Q {
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   fanqie: () => (/* binding */ fanqie)
-/* harmony export */ });
-/* unused harmony export replaceFanqieCharacter */
-/* harmony import */ var _lib_attachments__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/attachments.ts");
-/* harmony import */ var _rules__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/rules.ts");
-/* harmony import */ var _main_Book__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/main/Book.ts");
-/* harmony import */ var _lib_cleanDOM__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/lib/cleanDOM.ts");
-/* harmony import */ var _main_Chapter__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/main/Chapter.ts");
-/* harmony import */ var _lib_rule__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/lib/rule.ts");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_6___default = /*#__PURE__*/__webpack_require__.n(_log__WEBPACK_IMPORTED_MODULE_6__);
-/* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("./src/lib/http.ts");
-/* harmony import */ var _lib_GM__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("./src/lib/GM.ts");
-/* harmony import */ var _lib_misc__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("./src/lib/misc.ts");
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  fanqie: () => (/* binding */ fanqie)
+});
+
+// UNUSED EXPORTS: replaceFanqieCharacter
+
+// EXTERNAL MODULE: ./src/lib/attachments.ts + 5 modules
+var attachments = __webpack_require__("./src/lib/attachments.ts");
+// EXTERNAL MODULE: ./src/rules.ts + 12 modules
+var rules = __webpack_require__("./src/rules.ts");
+// EXTERNAL MODULE: ./src/main/Book.ts + 1 modules
+var Book = __webpack_require__("./src/main/Book.ts");
+// EXTERNAL MODULE: ./src/lib/cleanDOM.ts
+var cleanDOM = __webpack_require__("./src/lib/cleanDOM.ts");
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+// EXTERNAL MODULE: ./src/lib/rule.ts
+var rule = __webpack_require__("./src/lib/rule.ts");
+// EXTERNAL MODULE: ./node_modules/loglevel/lib/loglevel.js
+var loglevel = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+var loglevel_default = /*#__PURE__*/__webpack_require__.n(loglevel);
+// EXTERNAL MODULE: ./src/lib/http.ts
+var http = __webpack_require__("./src/lib/http.ts");
+// EXTERNAL MODULE: ./src/lib/GM.ts
+var GM = __webpack_require__("./src/lib/GM.ts");
+// EXTERNAL MODULE: ./src/lib/misc.ts
+var misc = __webpack_require__("./src/lib/misc.ts");
+;// ./src/rules/special/original/fanqieApi.ts
+
+const FANQIE_CHAPTER_API_SOURCES = [
+  {
+    name: "rain",
+    buildUrl: (chapterId) => `https://v3.rain.ink/fanqie/?apikey=b35a409d7459828256baac070dd0a133ab501d8b1ff546c5a2802321194d3b5c&type=4&itemid=${encodeURIComponent(chapterId)}`,
+    headers: {
+      Referer: "https://v3.rain.ink/"
+    },
+    timeout: 15e3
+  },
+  {
+    name: "gofq",
+    buildUrl: (chapterId) => `https://gofq.52dns.cc/content?item_id=${encodeURIComponent(chapterId)}`,
+    headers: {
+      Referer: "https://gofq.52dns.cc/"
+    },
+    timeout: 15e3
+  }
+];
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function parseFanqieChapterResponse(response) {
+  let payload;
+  try {
+    payload = JSON.parse(response);
+  } catch {
+    return null;
+  }
+  if (!isRecord(payload)) {
+    return null;
+  }
+  const code = payload.code;
+  if (code !== void 0 && code !== null && String(code) !== "0" && String(code) !== "200") {
+    return null;
+  }
+  const data = isRecord(payload.data) ? payload.data : payload;
+  if (data.need_pay === true || data.need_pay === 1 || data.need_pay === "true") {
+    return null;
+  }
+  const content = data.content;
+  if (typeof content !== "string" || !content.trim()) {
+    return null;
+  }
+  const cleanedContent = content.replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, "").trim();
+  if (!cleanedContent) {
+    return null;
+  }
+  const text = cleanedContent.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim();
+  if (!text) {
+    return null;
+  }
+  const errorMarkers = [
+    "\u4F60\u6CA1\u6709\u8D2D\u4E70SVIP",
+    "\u8BF7\u767B\u5F55\u540E\u9605\u8BFB",
+    "\u767B\u5F55\u540E\u9605\u8BFB",
+    "\u8D2D\u4E70\u672C\u7AE0",
+    "\u8BA2\u9605\u672C\u7AE0",
+    "\u5185\u5BB9\u4E0D\u5B58\u5728",
+    "\u7AE0\u8282\u4E0D\u5B58\u5728",
+    "\u83B7\u53D6\u7AE0\u8282\u5185\u5BB9\u5931\u8D25",
+    "\u672A\u77E5\u7684 action"
+  ];
+  if (errorMarkers.some((marker) => text.includes(marker))) {
+    return null;
+  }
+  return cleanedContent;
+}
+async function fetchFanqieChapterContent(chapterId, request) {
+  if (!/^\d{15,20}$/.test(chapterId)) {
+    return null;
+  }
+  for (const source of FANQIE_CHAPTER_API_SOURCES) {
+    try {
+      const response = await request({
+        url: source.buildUrl(chapterId),
+        headers: source.headers,
+        timeout: source.timeout
+      });
+      const content = parseFanqieChapterResponse(response);
+      if (content) {
+        return { content, source: source.name };
+      }
+    } catch {
+    }
+  }
+  return null;
+}
+async function getFanqieVipChapterContent(chapterUrl, request) {
+  const chapterId = chapterUrl.match(/\/reader\/(\d{15,20})(?:[/?#]|$)/)?.[1];
+  if (!chapterId) {
+    throw new Error("\u65E0\u6CD5\u4ECE\u7AE0\u8282\u5730\u5740\u4E2D\u89E3\u6790\u7AE0\u8282 ID");
+  }
+  const result = await fetchFanqieChapterContent(chapterId, request);
+  if (!result) {
+    throw new Error("\u7B2C\u4E09\u65B9 API \u83B7\u53D6\u7AE0\u8282\u5185\u5BB9\u5931\u8D25");
+  }
+  return result;
+}
+function getFanqieLoginState(state) {
+  if (!isRecord(state) || !isRecord(state.common)) {
+    return null;
+  }
+  const common = state.common;
+  if (typeof common.hasAuthentication === "boolean") {
+    return common.hasAuthentication;
+  }
+  if (typeof common.id === "string") {
+    return common.id.trim().length > 0;
+  }
+  return null;
+}
+
+;// ./src/rules/special/original/fanqie.ts
 
 
 
@@ -22259,7 +22886,8 @@ class faloo extends _rules__WEBPACK_IMPORTED_MODULE_9__/* .BaseRuleClass */ .Q {
 
 
 
-class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q {
+
+class fanqie extends rules/* BaseRuleClass */.Q {
   constructor() {
     super();
     this.attachmentMode = "TM";
@@ -22273,7 +22901,7 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
     const bookname = document.querySelector(".info-name h1").innerText.trim();
     const author = document.querySelector(".author-name")?.innerText.trim();
     const introDom = document.querySelector(".page-abstract-content");
-    const [introduction, introductionHTML] = await (0,_lib_rule__WEBPACK_IMPORTED_MODULE_5__/* .introDomHandle */ .HV)(introDom);
+    const [introduction, introductionHTML] = await (0,rule/* introDomHandle */.HV)(introDom);
     const additionalMetadate = {};
     additionalMetadate.tags = Array.from(
       document.querySelectorAll(
@@ -22299,7 +22927,7 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
         const chapterName = chapterElem.querySelector("a").innerText;
         const isVIP = chapterElem.querySelector(".chapter-item-lock") ? true : false;
         const isPaid = false;
-        chapters.push(new _main_Chapter__WEBPACK_IMPORTED_MODULE_4__/* .Chapter */ .I({
+        chapters.push(new Chapter/* Chapter */.I({
           bookUrl,
           bookname,
           chapterUrl,
@@ -22320,11 +22948,11 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
       await new Promise((resolve) => setTimeout(resolve, 1e3));
     const coverUrl = document.querySelector(".book-cover img.loaded")?.getAttribute("src") ?? null;
     if (coverUrl) {
-      (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
+      (0,attachments/* getAttachment */["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
         additionalMetadate.cover = coverClass;
-      }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_6___default().error(error));
+      }).catch((error) => loglevel_default().error(error));
     }
-    return new _main_Book__WEBPACK_IMPORTED_MODULE_2__/* .Book */ .E({
+    return new Book/* Book */.E({
       bookUrl,
       bookname,
       author,
@@ -22337,43 +22965,28 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
   async chapterParse(chapterUrl, chapterName, isVIP, isPaid, charset, options) {
     const contentRaw = document.createElement("div");
     if (isVIP) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().debug("\u672A\u8D2D\u4E70SVIP,\u5C1D\u8BD5\u7B2C\u4E09\u65B9API\u83B7\u53D6\u7AE0\u8282\u5185\u5BB9");
-      const id = chapterUrl.match(/\d+/);
-      const url = `https://tt.sjmyzq.cn/api/raw_full?item_id=${id}`;
-      const result = await new Promise((resolve) => {
-        (0,_lib_GM__WEBPACK_IMPORTED_MODULE_8__/* ._GM_xmlhttpRequest */ .nV)({
-          url,
-          method: "GET",
-          onload: function(response) {
-            if (response.status === 200) {
-              resolve(response.responseText);
-            } else {
-              _log__WEBPACK_IMPORTED_MODULE_6___default().error(response);
-              resolve("");
-            }
-          }
-        });
-      });
-      let json = null;
-      let content;
+      loglevel_default().debug("\u672A\u8D2D\u4E70SVIP,\u5C1D\u8BD5\u7B2C\u4E09\u65B9API\u83B7\u53D6\u7AE0\u8282\u5185\u5BB9");
+      let result;
       try {
-        json = JSON.parse(result);
+        result = await getFanqieVipChapterContent(
+          chapterUrl,
+          requestFanqieChapter
+        );
       } catch (error) {
-        _log__WEBPACK_IMPORTED_MODULE_6___default().error("JSON.parse(result) error", error);
+        const pageState = typeof unsafeWindow === "undefined" ? void 0 : unsafeWindow.__INITIAL_STATE__;
+        const loginHint = getFanqieLoginState(pageState) === false ? "\uFF0C\u5F53\u524D\u672A\u767B\u5F55\u756A\u8304\u5C0F\u8BF4" : "";
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`VIP \u7AE0\u8282\u4E0B\u8F7D\u5931\u8D25\uFF1A${message}${loginHint}`, {
+          cause: error
+        });
       }
-      const data = json?.data ?? null;
-      if (!data) {
-        _log__WEBPACK_IMPORTED_MODULE_6___default().debug(url, result);
-        content = "\u4F60\u6CA1\u6709\u8D2D\u4E70SVIP,\u4E14\u7B2C\u4E09\u65B9API\u83B7\u53D6\u7AE0\u8282\u5185\u5BB9\u5931\u8D25";
-      } else if (data.need_pay)
-        content = "\u4F60\u6CA1\u6709\u8D2D\u4E70SVIP,\u4E14\u7B2C\u4E09\u65B9API\u672A\u8D2D\u4E70VIP";
-      else content = data.content;
-      if (content.includes("\n"))
-        contentRaw.innerText = content;
-      else contentRaw.innerHTML = content;
+      loglevel_default().debug(`\u7B2C\u4E09\u65B9API\u83B7\u53D6\u7AE0\u8282\u5185\u5BB9\u6210\u529F: ${result.source}`);
+      if (result.content.includes("\n"))
+        contentRaw.innerText = result.content;
+      else contentRaw.innerHTML = result.content;
     } else {
       const textSelector = ".muye-reader-content";
-      const html = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_7__/* .getFrameContentConditionWithWindow */ .Q2)(chapterUrl, (frame) => {
+      const html = await (0,http/* getFrameContentConditionWithWindow */.Q2)(chapterUrl, (frame) => {
         const doc2 = frame.contentWindow?.document ?? null;
         if (doc2) {
           return doc2.querySelectorAll(textSelector).length !== 0;
@@ -22393,13 +23006,13 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
             doc.innerHTML
           );
         } else {
-          _log__WEBPACK_IMPORTED_MODULE_6___default().error("\u5B57\u4F53\u66FF\u6362\u5931\u8D25,\u5B57\u4F53\u540D\u79F0:", fontName, "\u5B57\u4F53\u94FE\u63A5:", fontlink);
+          loglevel_default().error("\u5B57\u4F53\u66FF\u6362\u5931\u8D25,\u5B57\u4F53\u540D\u79F0:", fontName, "\u5B57\u4F53\u94FE\u63A5:", fontlink);
           contentRaw.innerHTML = "\u5B57\u4F53\u66FF\u6362\u5931\u8D25";
         }
       }
       html?.remove();
     }
-    const { dom, text, images } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_3__/* .cleanDOM */ .an)(contentRaw, "TM");
+    const { dom, text, images } = await (0,cleanDOM/* cleanDOM */.an)(contentRaw, "TM");
     return {
       chapterName,
       contentRaw,
@@ -22409,6 +23022,29 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
       additionalMetadate: null
     };
   }
+}
+function requestFanqieChapter({
+  url,
+  headers,
+  timeout
+}) {
+  return new Promise((resolve, reject) => {
+    ;(0,GM/* _GM_xmlhttpRequest */.nV)({
+      url,
+      method: "GET",
+      headers,
+      timeout,
+      onload: (response) => {
+        if (response.status >= 200 && response.status < 300) {
+          resolve(response.responseText);
+        } else {
+          reject(new Error(`HTTP ${response.status}`));
+        }
+      },
+      onerror: (error) => reject(error),
+      ontimeout: () => reject(new Error("Fanqie API request timeout"))
+    });
+  });
 }
 async function getFont(dom) {
   const style = dom.document.querySelector("div.muye-reader-box")?.style;
@@ -22435,7 +23071,7 @@ async function getFont(dom) {
         }
       }
     } catch (e) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().error("Cannot find stylesheet:", e);
+      loglevel_default().error("Cannot find stylesheet:", e);
     }
   }
   return [null, null];
@@ -22458,15 +23094,15 @@ async function replaceFanqieCharacter(fontName, fontlink, inputText) {
 async function getFanqieFontTable(fontName, fontlink) {
   const FontTable = await fetchRemoteFont(fontName);
   if (!FontTable) {
-    _log__WEBPACK_IMPORTED_MODULE_6___default().error(`[fanqie-font]\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName} \u672A\u627E\u5230,\u8BF7\u524D\u5F80https://github.com/404-novel-project/fanqie_font_tables \u63D0\u4EA4\u5B57\u4F53\u94FE\u63A5, ${fontlink}`);
+    loglevel_default().error(`[fanqie-font]\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName} \u672A\u627E\u5230,\u8BF7\u524D\u5F80https://github.com/404-novel-project/fanqie_font_tables \u63D0\u4EA4\u5B57\u4F53\u94FE\u63A5, ${fontlink}`);
   } else {
-    _log__WEBPACK_IMPORTED_MODULE_6___default().debug(`[fanqie-font]\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName}\u5DF2\u627E\u5230,\u5982\u679C\u4F60\u8BA4\u4E3A\u5B57\u4F53\u5BF9\u5E94\u6709\u9519\u8BEF,\u8BF7\u524D\u5F80https://github.com/404-novel-project/fanqie_font_tables \u91CD\u65B0\u63D0\u4EA4\u5B57\u4F53\u94FE\u63A5, ${fontlink}`);
+    loglevel_default().debug(`[fanqie-font]\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName}\u5DF2\u627E\u5230,\u5982\u679C\u4F60\u8BA4\u4E3A\u5B57\u4F53\u5BF9\u5E94\u6709\u9519\u8BEF,\u8BF7\u524D\u5F80https://github.com/404-novel-project/fanqie_font_tables \u91CD\u65B0\u63D0\u4EA4\u5B57\u4F53\u94FE\u63A5, ${fontlink}`);
   }
   return FontTable;
 }
 async function fetchRemoteFont(fontName) {
   const url = `https://fastly.jsdelivr.net/gh/404-novel-project/fanqie_font_tables@master/${fontName}.json`;
-  _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[fanqie-font]\u5F00\u59CB\u8BF7\u6C42\u8FDC\u7A0B\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName}`);
+  loglevel_default().info(`[fanqie-font]\u5F00\u59CB\u8BF7\u6C42\u8FDC\u7A0B\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName}`);
   const retryLimit = 10;
   let retry = retryLimit;
   while (retry > 0) {
@@ -22479,7 +23115,7 @@ async function fetchRemoteFont(fontName) {
           onload: (response2) => {
             responseStatus = response2.status;
             if (response2.status >= 200 && response2.status < 300) {
-              _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[fanqie-font]\u8FDC\u7A0B\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName} \u4E0B\u8F7D\u6210\u529F`);
+              loglevel_default().info(`[fanqie-font]\u8FDC\u7A0B\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName} \u4E0B\u8F7D\u6210\u529F`);
               resolve(JSON.parse(response2.responseText));
             } else {
               reject(new Error(`HTTP status ${response2.status}`));
@@ -22494,13 +23130,13 @@ async function fetchRemoteFont(fontName) {
         return response;
       }
     } catch (error) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().error(error);
+      loglevel_default().error(error);
       retry--;
       if (responseStatus === 404 || retry < 0) {
-        _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[fanqie-font]\u8FDC\u7A0B\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName} \u4E0B\u8F7D\u5931\u8D25`);
+        loglevel_default().info(`[fanqie-font]\u8FDC\u7A0B\u5B57\u4F53\u5BF9\u7167\u8868 ${fontName} \u4E0B\u8F7D\u5931\u8D25`);
         return void 0;
       } else {
-        await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_9__/* .sleep */ .yy)(2e3);
+        await (0,misc/* sleep */.yy)(2e3);
         continue;
       }
     }
@@ -26441,6 +27077,234 @@ class Longmabook extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass *
 
 /***/ },
 
+/***/ "./src/rules/special/original/marumaru.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   marumaru: () => (/* binding */ marumaru)
+/* harmony export */ });
+/* harmony import */ var _lib_attachments__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/attachments.ts");
+/* harmony import */ var _lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/cleanDOM.ts");
+/* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/lib/http.ts");
+/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_log__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var _main_Book__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/main/Book.ts");
+/* harmony import */ var _main_Chapter__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/main/Chapter.ts");
+/* harmony import */ var _main_main__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("./src/main/main.ts");
+/* harmony import */ var _rules__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("./src/rules.ts");
+
+
+
+
+
+
+
+
+
+const SITE_HEADERS = { Accept: "application/json", "X-Site": "marumaru" };
+function isBodyUrl(url) {
+  return typeof url === "string" && /^https?:\/\//i.test(url) && !/\/api\/v1\/reader\//.test(url);
+}
+function getWorkId() {
+  const match = document.location.pathname.match(/\/novel\/(\d+)/);
+  if (!match) {
+    throw new Error(`\u65E0\u6CD5\u4ECE URL \u89E3\u6790\u4F5C\u54C1 ID: ${document.location.href}`);
+  }
+  return match[1];
+}
+function getEpisodeApiUrl(episodesUrl, episodeId) {
+  const replaced = episodesUrl.replace(/\/works\/\d+$/, `/episodes/${episodeId}`);
+  if (replaced === episodesUrl) {
+    throw new Error(`\u65E0\u6CD5\u4ECE\u76EE\u5F55\u5730\u5740\u63A8\u5BFC\u5355\u7AE0\u5730\u5740: ${episodesUrl}`);
+  }
+  return replaced;
+}
+const HTML_ENTITIES = {
+  quot: '"',
+  apos: "'",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  nbsp: "\xA0"
+};
+function decodeEntities(text) {
+  if (!text.includes("&")) return text;
+  return text.replace(
+    /&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g,
+    (matched, entity) => HTML_ENTITIES[entity] ?? matched
+  );
+}
+function toParagraphs(blocks) {
+  const paragraphs = [];
+  for (const block of blocks) {
+    const text = decodeEntities(block?.text ?? "").replace(/\r\n?/g, "\n");
+    if (!text.trim()) continue;
+    for (const paragraph of text.split(/\n+/)) {
+      const p = paragraph.trim();
+      if (p) paragraphs.push(p);
+    }
+  }
+  return paragraphs;
+}
+function stripLeadingTitle(paragraphs, episodeNumber) {
+  const out = paragraphs.slice();
+  const first = out[0];
+  if (!first || episodeNumber === null || first.length > 100) return out;
+  const matched = first.match(/^#?\s*(\d+)\s*[.화회]\s+\S/);
+  if (matched && Number(matched[1]) === episodeNumber) {
+    out.shift();
+  }
+  return out;
+}
+class marumaru extends _rules__WEBPACK_IMPORTED_MODULE_7__/* .BaseRuleClass */ .Q {
+  constructor() {
+    super();
+    this.concurrencyLimit = 3;
+    this.sleepTime = 300;
+  }
+  async bookParse() {
+    const bookUrl = document.location.href;
+    const workId = getWorkId();
+    const workResponse = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .fetchWithRetry */ .J5)(`/api/works/${workId}`, {
+      headers: SITE_HEADERS
+    });
+    const workData = await workResponse.json();
+    const work = workData.work;
+    if (!work?.title) {
+      throw new Error(`\u4F5C\u54C1\u4FE1\u606F\u89E3\u6790\u5931\u8D25: ${bookUrl}`);
+    }
+    const bookname = work.title.trim();
+    const author = (work.author ?? "").trim();
+    const synopsis = decodeEntities((workData.synopsis ?? "").trim());
+    const introductionHTML = document.createElement("div");
+    for (const paragraph of synopsis.split(/\n+/)) {
+      const text = paragraph.trim();
+      if (!text) continue;
+      const p = document.createElement("p");
+      p.textContent = text;
+      introductionHTML.appendChild(p);
+    }
+    const additionalMetadate = { language: "ko" };
+    const tags = decodeEntities(work.genres ?? "").split(",").map((t) => t.trim()).filter((t) => t.length > 0);
+    if (tags.length > 0) {
+      additionalMetadate.tags = tags;
+    }
+    const coverUrl = work.coverUrl ?? null;
+    if (coverUrl) {
+      (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
+        additionalMetadate.cover = coverClass;
+      }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_3___default().error(error));
+    }
+    let episodes = [];
+    const episodesUrl = workData.episodesUrl;
+    if (!episodesUrl) {
+      _log__WEBPACK_IMPORTED_MODULE_3___default().error(`\u672A\u83B7\u53D6\u5230\u76EE\u5F55\u5730\u5740: ${bookUrl}`);
+    } else {
+      const listUrl = episodesUrl + (episodesUrl.includes("?") ? "&" : "?") + "mask=show";
+      const listResponse = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .fetchWithRetry */ .J5)(listUrl, {
+        headers: SITE_HEADERS
+      });
+      const listData = await listResponse.json();
+      episodes = listData.episodes ?? [];
+    }
+    episodes = episodes.slice().sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+    const chapters = [];
+    let chapterNumber = 0;
+    let skipped = 0;
+    for (const episode of episodes) {
+      const episodeId = episode.id;
+      if (!episodeId) continue;
+      chapterNumber++;
+      const bodyUrl = isBodyUrl(episode.embed_url) ? episode.embed_url : null;
+      const episodeApiUrl = episodesUrl ? getEpisodeApiUrl(episodesUrl, episodeId) : null;
+      const chapter = new _main_Chapter__WEBPACK_IMPORTED_MODULE_5__/* .Chapter */ .I({
+        bookUrl,
+        bookname,
+        chapterUrl: `${document.location.origin}/novel/${workId}/${episodeId}`,
+        chapterNumber,
+        chapterName: decodeEntities((episode.title ?? "").trim()) || `${episode.number ?? chapterNumber}\uD654`,
+        isVIP: false,
+        isPaid: false,
+        sectionName: null,
+        sectionNumber: null,
+        sectionChapterNumber: null,
+        chapterParse: this.chapterParse,
+        charset: this.charset,
+        options: { bodyUrl, episodeApiUrl, episodeNumber: episode.number ?? null }
+      });
+      if (episode.ready === false || !bodyUrl && !episodeApiUrl) {
+        chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_6__/* .Status */ .nW.aborted;
+        skipped++;
+      }
+      chapters.push(chapter);
+    }
+    if (skipped > 0) {
+      _log__WEBPACK_IMPORTED_MODULE_3___default().info(`[marumaru]${skipped} \u4E2A\u7AE0\u8282\u7F3A\u5C11\u6B63\u6587\u5730\u5740\uFF0C\u5DF2\u8DF3\u8FC7`);
+    }
+    return new _main_Book__WEBPACK_IMPORTED_MODULE_4__/* .Book */ .E({
+      bookUrl,
+      bookname,
+      author,
+      introduction: introductionHTML.innerText.trim() || null,
+      introductionHTML,
+      additionalMetadate,
+      chapters
+    });
+  }
+  async chapterParse(chapterUrl, chapterName, isVIP, isPaid, charset, options) {
+    const episodeNumber = options.episodeNumber ?? null;
+    let bodyUrl = options.bodyUrl ?? null;
+    let blocks = null;
+    if (bodyUrl) {
+      const response = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .fetchWithRetry */ .J5)(bodyUrl);
+      blocks = [{ text: await response.text() }];
+    } else {
+      const episodeApiUrl = options.episodeApiUrl ?? null;
+      if (!episodeApiUrl) {
+        throw new _main_Chapter__WEBPACK_IMPORTED_MODULE_5__/* .ChapterAbortError */ .g("\u8BE5\u7AE0\u8282\u6CA1\u6709\u53EF\u7528\u7684\u6B63\u6587\u5730\u5740");
+      }
+      const response = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .fetchWithRetry */ .J5)(episodeApiUrl, {
+        headers: SITE_HEADERS
+      });
+      const data = await response.json();
+      const item = data.item;
+      if (Array.isArray(item?.body) && item.body.length > 0) {
+        blocks = item.body;
+      } else if (isBodyUrl(item?.embed_url)) {
+        bodyUrl = item.embed_url;
+        const bodyResponse = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .fetchWithRetry */ .J5)(bodyUrl);
+        blocks = [{ text: await bodyResponse.text() }];
+      }
+    }
+    if (!blocks) {
+      throw new _main_Chapter__WEBPACK_IMPORTED_MODULE_5__/* .ChapterAbortError */ .g("\u8BE5\u7AE0\u8282\u6B63\u6587\u5C1A\u672A\u53D1\u5E03\u6216\u5DF2\u88AB\u7AD9\u70B9\u5220\u9664");
+    }
+    const paragraphs = stripLeadingTitle(toParagraphs(blocks), episodeNumber);
+    if (paragraphs.length === 0) {
+      throw new _main_Chapter__WEBPACK_IMPORTED_MODULE_5__/* .ChapterAbortError */ .g("\u8BE5\u7AE0\u8282\u6B63\u6587\u4E3A\u7A7A");
+    }
+    const contentRaw = document.createElement("div");
+    for (const paragraph of paragraphs) {
+      const p = document.createElement("p");
+      p.textContent = paragraph;
+      contentRaw.appendChild(p);
+    }
+    const { dom, text, images } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .cleanDOM */ .an)(contentRaw, "TM");
+    return {
+      chapterName,
+      contentRaw,
+      contentText: text,
+      contentHTML: dom,
+      contentImages: images,
+      additionalMetadate: null
+    };
+  }
+}
+
+
+/***/ },
+
 /***/ "./src/rules/special/original/myrics.ts"
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -29757,8 +30621,7 @@ class Shuhai extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
 /* harmony export */ });
 /* harmony import */ var _lib_cleanDOM__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/cleanDOM.ts");
 /* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/http.ts");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_log__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _lib_inlineStyle__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/lib/inlineStyle.ts");
 /* harmony import */ var _main_main__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/main/main.ts");
 /* harmony import */ var _main_Chapter__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/main/Chapter.ts");
 /* harmony import */ var _main_Book__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/main/Book.ts");
@@ -29836,11 +30699,24 @@ class Sosadfun extends _rules__WEBPACK_IMPORTED_MODULE_6__/* .BaseRuleClass */ .
       }
     }
     const chapters = [];
-    const aList = document.querySelectorAll(
-      ".table > tbody:nth-child(2) > tr > th:nth-child(1) > a"
+    const tableLinks = document.querySelectorAll(
+      ".table tbody tr > th:first-child > a[href*='/posts/']"
     );
+    const fallbackLinks = document.querySelectorAll(
+      "a.sosad-button[href*='/posts/'], a.btn-info[href*='/posts/']"
+    );
+    const seenChapterUrls = /* @__PURE__ */ new Set();
+    const aList = Array.from(
+      tableLinks.length > 0 ? tableLinks : fallbackLinks
+    ).filter((a) => {
+      if (!a.href || seenChapterUrls.has(a.href)) {
+        return false;
+      }
+      seenChapterUrls.add(a.href);
+      return true;
+    });
     let chapterNumber = 0;
-    for (const a of Array.from(aList)) {
+    for (const a of aList) {
       chapterNumber++;
       const chapterName = a.innerText.trim();
       const chapterUrl = a.href;
@@ -29873,146 +30749,73 @@ class Sosadfun extends _rules__WEBPACK_IMPORTED_MODULE_6__/* .BaseRuleClass */ .
   }
   async chapterParse(chapterUrl, chapterName, isVIP, isPaid, charset, options) {
     const contentSelector = ".main-text.no-selection > span[id^=full]";
-    const authorSaySelector = ".main-text.no-selection > .grayout";
-    let doc = null;
-    let win = null;
-    let frame = null;
-    try {
-      frame = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_1__/* .getFrameContentConditionWithWindow */ .Q2)(chapterUrl, (f) => {
-        const d = f.contentWindow?.document ?? null;
-        return !!d?.querySelector(contentSelector);
-      });
-      doc = frame?.contentWindow?.document ?? null;
-      win = frame?.contentWindow ?? null;
-    } catch (e) {
-      _log__WEBPACK_IMPORTED_MODULE_2___default().error(`[sosadfun] frame \u52A0\u8F7D\u5931\u8D25\uFF0C\u56DE\u9000\u5230 getHtmlDOM: ${e}`);
+    const authorSaySelector = ".main-text.no-selection > .grayout:not(.warning-tag)";
+    const doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_1__.getHtmlDOM)(chapterUrl, charset);
+    const nameEl = doc.querySelector("strong.h3");
+    if (nameEl) {
+      chapterName = nameEl.innerText.trim();
     }
-    const usedFrame = !!doc;
-    if (!doc) {
-      doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_1__.getHtmlDOM)(chapterUrl, charset);
-    }
-    try {
-      if (!doc) {
-        return {
-          chapterName,
-          contentRaw: null,
-          contentText: null,
-          contentHTML: null,
-          contentImages: null,
-          additionalMetadate: null
-        };
-      }
-      const nameEl = doc.querySelector("strong.h3");
-      if (nameEl) {
-        chapterName = nameEl.innerText.trim();
-      }
-      const _content = doc.querySelector(contentSelector);
-      const _authorSay = doc.querySelector(authorSaySelector);
-      if (!_content) {
-        return {
-          chapterName,
-          contentRaw: null,
-          contentText: null,
-          contentHTML: null,
-          contentImages: null,
-          additionalMetadate: null
-        };
-      }
-      if (usedFrame && win && frame) {
-        expandFrameForLayout(frame);
-        await new Promise((r) => setTimeout(r, 100));
-        removeInvisibleElements(_content, win);
-        if (_authorSay) {
-          removeInvisibleElements(_authorSay, win);
-        }
-      }
-      const content = document.createElement("div");
-      content.innerHTML = _content.innerHTML;
-      let { dom, text, images } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_0__/* .cleanDOM */ .an)(content, "TM");
-      if (_authorSay) {
-        const authorSayMain = document.createElement("div");
-        authorSayMain.innerHTML = _authorSay.innerHTML;
-        const {
-          dom: authorSayDom,
-          text: authorySayText,
-          images: authorSayImages
-        } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_0__/* .cleanDOM */ .an)(authorSayMain, "TM");
-        const hrElem = document.createElement("hr");
-        const authorSayDiv = document.createElement("div");
-        authorSayDiv.className = "authorSay";
-        for (const elem of Array.from(
-          authorSayDom.cloneNode(true).children
-        )) {
-          authorSayDiv.appendChild(elem);
-        }
-        content.appendChild(hrElem);
-        content.appendChild(authorSayDiv);
-        dom.appendChild(hrElem);
-        dom.appendChild(authorSayDiv);
-        text = text + "\n\n" + "-".repeat(20) + "\n\n" + authorySayText;
-        authorSayImages.forEach((aImage) => images.push(aImage));
-      }
+    const _content = doc.querySelector(contentSelector);
+    const _authorSay = doc.querySelector(authorSaySelector);
+    if (!_content) {
       return {
         chapterName,
-        contentRaw: content,
-        contentText: text,
-        contentHTML: dom,
-        contentImages: images,
+        contentRaw: null,
+        contentText: null,
+        contentHTML: null,
+        contentImages: null,
         additionalMetadate: null
       };
-    } finally {
-      frame?.remove();
     }
+    removeHiddenElements(_content);
+    if (_authorSay) {
+      removeHiddenElements(_authorSay);
+    }
+    const content = document.createElement("div");
+    content.innerHTML = _content.innerHTML;
+    let { dom, text, images } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_0__/* .cleanDOM */ .an)(content, "TM");
+    if (_authorSay) {
+      const authorSayMain = document.createElement("div");
+      authorSayMain.innerHTML = _authorSay.innerHTML;
+      const {
+        dom: authorSayDom,
+        text: authorySayText,
+        images: authorSayImages
+      } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_0__/* .cleanDOM */ .an)(authorSayMain, "TM");
+      const hrElem = document.createElement("hr");
+      const authorSayDiv = document.createElement("div");
+      authorSayDiv.className = "authorSay";
+      for (const elem of Array.from(
+        authorSayDom.cloneNode(true).children
+      )) {
+        authorSayDiv.appendChild(elem);
+      }
+      content.appendChild(hrElem);
+      content.appendChild(authorSayDiv);
+      dom.appendChild(hrElem);
+      dom.appendChild(authorSayDiv);
+      text = text + "\n\n" + "-".repeat(20) + "\n\n" + authorySayText;
+      authorSayImages.forEach((aImage) => images.push(aImage));
+    }
+    return {
+      chapterName,
+      contentRaw: content,
+      contentText: text,
+      contentHTML: dom,
+      contentImages: images,
+      additionalMetadate: null
+    };
   }
 }
-const SIZE_THRESHOLD = 1;
-function expandFrameForLayout(frame) {
-  frame.style.position = "absolute";
-  frame.style.left = "-99999px";
-  frame.style.top = "0";
-  frame.style.border = "0";
-  frame.width = "1280";
-  frame.height = "800";
-}
-function hasText(el) {
-  const t = el.textContent;
-  return !!t && t.trim().length > 0;
-}
-function removeInvisibleElements(root, win) {
+function removeHiddenElements(root) {
   for (const el of Array.from(root.querySelectorAll("*"))) {
-    if (!el.isConnected) {
+    if (!root.contains(el)) {
       continue;
     }
-    const st = win.getComputedStyle(el);
-    if (isInvisibleElement(el, st)) {
+    if (el.hasAttribute("hidden") || el.classList.contains("hidden") || (0,_lib_inlineStyle__WEBPACK_IMPORTED_MODULE_2__/* .isHiddenInlineStyle */ .h)(el.getAttribute("style"))) {
       el.remove();
     }
   }
-}
-function isInvisibleElement(el, st) {
-  if (st.display === "none" || st.visibility === "hidden" || st.visibility === "collapse") {
-    return true;
-  }
-  if (parseFloat(st.opacity) === 0) {
-    return true;
-  }
-  const m = st.color.match(/rgba?\(([^)]+)\)/);
-  if (m) {
-    const parts = m[1].split(",").map((s) => s.trim());
-    if (parts.length === 4 && parseFloat(parts[3]) === 0) {
-      return true;
-    }
-  }
-  if (parseFloat(st.fontSize) === 0) {
-    return true;
-  }
-  if (hasText(el)) {
-    const rect = el.getBoundingClientRect();
-    if (rect.width < SIZE_THRESHOLD || rect.height < SIZE_THRESHOLD) {
-      return true;
-    }
-  }
-  return false;
 }
 
 
@@ -31343,6 +32146,235 @@ class Bilibili extends _rules__WEBPACK_IMPORTED_MODULE_7__/* .BaseRuleClass */ .
     };
   }
 }
+
+
+/***/ },
+
+/***/ "./src/rules/special/reprint/boluomao.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  boluomao: () => (/* binding */ boluomao)
+});
+
+// EXTERNAL MODULE: ./src/lib/http.ts
+var http = __webpack_require__("./src/lib/http.ts");
+// EXTERNAL MODULE: ./src/lib/inlineStyle.ts
+var inlineStyle = __webpack_require__("./src/lib/inlineStyle.ts");
+// EXTERNAL MODULE: ./node_modules/loglevel/lib/loglevel.js
+var loglevel = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+var loglevel_default = /*#__PURE__*/__webpack_require__.n(loglevel);
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+// EXTERNAL MODULE: ./src/rules/onePageWithMultiIndexPage/template.ts
+var template = __webpack_require__("./src/rules/onePageWithMultiIndexPage/template.ts");
+;// ./src/rules/special/reprint/boluomaoApi.ts
+
+function decodeBoluomaoObf(encoded) {
+  const raw = atob(encoded.trim());
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    bytes[i] = raw.charCodeAt(i) ^ i % 127 + 1;
+  }
+  return new TextDecoder("utf-8").decode(bytes);
+}
+function pickNextBoluomaoTocPageUrl(hrefs, visited) {
+  const seen = new Set(visited);
+  for (const href of hrefs) {
+    if (href && !seen.has(href) && /[?&]cp=\d+/.test(href)) {
+      return href;
+    }
+  }
+  return null;
+}
+
+;// ./src/rules/special/reprint/boluomao.ts
+
+
+
+
+
+
+
+const MAX_TOC_PAGES = 100;
+const MAX_CHAPTER_PAGES = 100;
+function removeHiddenElements(root) {
+  for (const el of Array.from(root.querySelectorAll("*"))) {
+    if (!root.contains(el)) {
+      continue;
+    }
+    if (el.hasAttribute("hidden") || (0,inlineStyle/* isHiddenInlineStyle */.h)(el.getAttribute("style"))) {
+      el.remove();
+    }
+  }
+}
+function decodeObfNodes(root) {
+  root.querySelectorAll(".obf-text[data-obf]").forEach((node) => {
+    try {
+      node.textContent = decodeBoluomaoObf(node.getAttribute("data-obf") ?? "");
+    } catch (error) {
+      loglevel_default().warn("[boluomao] \u89E3\u7801\u6587\u672C\u8282\u70B9\u5931\u8D25", error);
+    }
+  });
+  root.querySelectorAll(".obf-html[data-obf-html]").forEach((node) => {
+    try {
+      node.innerHTML = decodeBoluomaoObf(
+        node.getAttribute("data-obf-html") ?? ""
+      );
+    } catch (error) {
+      loglevel_default().warn("[boluomao] \u89E3\u7801 HTML \u8282\u70B9\u5931\u8D25", error);
+    }
+  });
+}
+function isBlockedPage(doc) {
+  if (doc.title.trim() === "Verify Yourself" || doc.querySelector(
+    "input[name='GOEDGE_WAF_CAPTCHA_ID'], input[name='GOEDGE_WAF_CAPTCHA_CODE'], form[action*='/WAF/']"
+  )) {
+    return true;
+  }
+  return !doc.querySelector("div.content") && !!doc.querySelector("form[action*='login'], input[name='password']");
+}
+function getIntroDom() {
+  const obfNode = document.querySelector(
+    "#bookIntro .obf-html[data-obf-html]"
+  );
+  if (obfNode) {
+    try {
+      const decoded = decodeBoluomaoObf(
+        obfNode.getAttribute("data-obf-html") ?? ""
+      );
+      const div = document.createElement("div");
+      div.innerHTML = decoded;
+      removeHiddenElements(div);
+      return div;
+    } catch (error) {
+      loglevel_default().warn("[boluomao] \u89E3\u7801\u7B80\u4ECB\u5931\u8D25", error);
+    }
+  }
+  const intro = document.querySelector("#bookIntro");
+  if (intro) {
+    const clone = intro.cloneNode(true);
+    decodeObfNodes(clone);
+    removeHiddenElements(clone);
+    return clone;
+  }
+  return void 0;
+}
+const firstText = (selectors) => {
+  for (const selector of selectors) {
+    const text = document.querySelector(selector)?.textContent?.trim();
+    if (text) {
+      return text;
+    }
+  }
+  return "";
+};
+const boluomao = () => {
+  const coverImg = document.querySelector(
+    "div.book div.pic img"
+  );
+  const coverUrl = coverImg ? coverImg.src || coverImg.getAttribute("data-src") || coverImg.getAttribute("data-original") || null : document.querySelector('meta[property="og:image"]')?.content?.trim() || null;
+  return (0,template/* mkRuleClass */.N)({
+    bookUrl: document.location.href,
+    bookname: firstText(["div.bookTitleLeft h1", "h1.font36"]) || document.querySelector('meta[property="og:title"]')?.content?.trim() || "",
+    author: document.querySelector("a.author")?.textContent?.trim() || document.querySelector(
+      'meta[name="author"], meta[property="og:novel:author"]'
+    )?.content?.trim() || "\u672A\u77E5\u4F5C\u8005",
+    introDom: getIntroDom(),
+    introDomPatch: (dom) => dom,
+    coverUrl,
+    getIndexPages: async () => {
+      const docs = [document];
+      const visited = /* @__PURE__ */ new Set([document.location.href]);
+      let currentDoc = document;
+      while (docs.length < MAX_TOC_PAGES) {
+        const nextLinks = Array.from(
+          currentDoc.querySelectorAll(
+            "div.page-range-list span.cur + a[href*='?cp=']"
+          )
+        ).map((a) => a.href);
+        const allLinks = Array.from(
+          currentDoc.querySelectorAll(
+            "div.page2-chapter a[href*='?cp='], div.page-range-list a[href*='?cp=']"
+          )
+        ).map((a) => a.href).filter((href) => {
+          if (docs.length > 1) {
+            return true;
+          }
+          try {
+            return Number(new URL(href).searchParams.get("cp")) > 1;
+          } catch {
+            return true;
+          }
+        });
+        const nextUrl = pickNextBoluomaoTocPageUrl(nextLinks, visited) ?? pickNextBoluomaoTocPageUrl(allLinks, visited);
+        if (!nextUrl) {
+          break;
+        }
+        visited.add(nextUrl);
+        const nextDoc = await (0,http/* getHtmlDomWithRetry */.kP)(nextUrl, "UTF-8");
+        if (!nextDoc) {
+          break;
+        }
+        docs.push(nextDoc);
+        currentDoc = nextDoc;
+      }
+      return docs;
+    },
+    getAList: (doc) => doc.querySelectorAll("div#chapters div.direList ul li a"),
+    getAName: (aElem) => (aElem.getAttribute("title") || aElem.textContent || "").trim(),
+    getContentFromUrl: async (chapterUrl, _chapterName, charset) => {
+      const container = document.createElement("div");
+      const visited = /* @__PURE__ */ new Set();
+      let currentUrl = chapterUrl;
+      let firstPage = true;
+      while (currentUrl && !visited.has(currentUrl) && visited.size < MAX_CHAPTER_PAGES) {
+        visited.add(currentUrl);
+        const doc = await (0,http/* getHtmlDomWithRetry */.kP)(currentUrl, charset);
+        if (!doc) {
+          if (firstPage) {
+            return null;
+          }
+          break;
+        }
+        firstPage = false;
+        if (isBlockedPage(doc)) {
+          throw new Chapter/* ChapterAbortError */.g("\u83E0\u841D\u732B\u9875\u9762\u9700\u8981\u767B\u5F55\u6216\u901A\u8FC7\u9A8C\u8BC1\u540E\u67E5\u770B");
+        }
+        decodeObfNodes(doc);
+        const content = doc.querySelector("div.content");
+        if (content) {
+          removeHiddenElements(content);
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = content.innerHTML;
+          while (wrapper.firstChild) {
+            container.appendChild(wrapper.firstChild);
+          }
+        }
+        const nextLink = Array.from(
+          doc.querySelectorAll("div.readPage a[href]")
+        ).find((a) => (a.textContent ?? "").includes("\u4E0B\u4E00\u9875"));
+        currentUrl = nextLink?.href ?? null;
+      }
+      if (!(container.textContent ?? "").trim()) {
+        return null;
+      }
+      return container;
+    },
+    contentPatch: (content) => {
+      removeHiddenElements(content);
+      return content;
+    },
+    needLogin: true,
+    concurrencyLimit: 1,
+    sleepTime: 1e3,
+    maxSleepTime: 2e3,
+    language: "zh"
+  });
+};
 
 
 /***/ },
@@ -33882,19 +34914,38 @@ class Sudugu extends _rules__WEBPACK_IMPORTED_MODULE_7__/* .BaseRuleClass */ .Q 
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   Ttkan: () => (/* binding */ Ttkan)
-/* harmony export */ });
-/* harmony import */ var _lib_attachments__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/attachments.ts");
-/* harmony import */ var _lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/cleanDOM.ts");
-/* harmony import */ var _lib_dom__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/lib/dom.ts");
-/* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/lib/http.ts");
-/* harmony import */ var _lib_rule__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/lib/rule.ts");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(_log__WEBPACK_IMPORTED_MODULE_5__);
-/* harmony import */ var _main_Book__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("./src/main/Book.ts");
-/* harmony import */ var _main_Chapter__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("./src/main/Chapter.ts");
-/* harmony import */ var _rules__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("./src/rules.ts");
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  Ttkan: () => (/* binding */ Ttkan)
+});
+
+// EXTERNAL MODULE: ./src/lib/attachments.ts + 5 modules
+var attachments = __webpack_require__("./src/lib/attachments.ts");
+// EXTERNAL MODULE: ./src/lib/cleanDOM.ts
+var cleanDOM = __webpack_require__("./src/lib/cleanDOM.ts");
+// EXTERNAL MODULE: ./src/lib/dom.ts
+var lib_dom = __webpack_require__("./src/lib/dom.ts");
+// EXTERNAL MODULE: ./src/lib/http.ts
+var http = __webpack_require__("./src/lib/http.ts");
+// EXTERNAL MODULE: ./src/lib/rule.ts
+var rule = __webpack_require__("./src/lib/rule.ts");
+// EXTERNAL MODULE: ./node_modules/loglevel/lib/loglevel.js
+var loglevel = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+var loglevel_default = /*#__PURE__*/__webpack_require__.n(loglevel);
+// EXTERNAL MODULE: ./src/main/Book.ts + 1 modules
+var Book = __webpack_require__("./src/main/Book.ts");
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+// EXTERNAL MODULE: ./src/rules.ts + 12 modules
+var rules = __webpack_require__("./src/rules.ts");
+;// ./src/rules/special/reprint/ttkanApi.ts
+
+function buildTtkanChapterUrl(host, novelId, chapterId) {
+  return `https://${host}/novel/pagea/${novelId}_${chapterId}.html`;
+}
+
+;// ./src/rules/special/reprint/ttkan.ts
 
 
 
@@ -33905,7 +34956,8 @@ class Sudugu extends _rules__WEBPACK_IMPORTED_MODULE_7__/* .BaseRuleClass */ .Q 
 
 
 
-class Ttkan extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
+
+class Ttkan extends rules/* BaseRuleClass */.Q {
   constructor() {
     super();
   }
@@ -33915,22 +34967,28 @@ class Ttkan extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
     const language = host.split(".")[0] === "tw" ? "tw" : "cn";
     const bookUrl = location.href;
     const novelId = new URL(bookUrl).pathname.split("/")[3];
-    const bookname = $(".novel_info h1").innerText;
-    const author = $('meta[name="og:novel:author"]').content;
+    const bookname = $(".novel_info h1")?.innerText.trim() || $('meta[property="og:novel:book_name"]')?.content?.trim() || "";
+    const author = $(
+      'meta[property="og:novel:author"], meta[name="og:novel:author"]'
+    )?.content?.trim() || $(
+      ".novel_info > div:nth-child(2) > ul > li:nth-child(2) a"
+    )?.textContent?.trim() || "";
     const intro = $(".description");
-    const [introduction, introductionHTML] = await (0,_lib_rule__WEBPACK_IMPORTED_MODULE_4__/* .introDomHandle */ .HV)(intro);
+    const [introduction, introductionHTML] = await (0,rule/* introDomHandle */.HV)(intro);
     const genre = $(
-      ".novel_info > div:nth-child(2) > ul > li:nth-child(3)"
-    ).childNodes[1].data;
+      'meta[property="og:novel:category"], meta[name="og:novel:category"]'
+    )?.content?.trim() || $(
+      ".novel_info > div:nth-child(2) > ul > li:nth-child(3) a"
+    )?.textContent?.trim() || "";
     const additionalMetadate = {
-      tags: [genre]
+      tags: genre ? [genre] : []
     };
-    const coverUrl = $(".novel_info amp-img").getAttribute(
-      "src"
-    );
-    (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
-      additionalMetadate.cover = coverClass;
-    }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_5___default().error(error));
+    const coverUrl = $(".novel_info amp-img")?.getAttribute("src") ?? $('meta[property="og:image"], meta[name="og:image"]')?.content ?? "";
+    if (coverUrl) {
+      (0,attachments/* getAttachment */["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
+        additionalMetadate.cover = coverClass;
+      }).catch((error) => loglevel_default().error(error));
+    }
     const chapters = [];
     const tocUrl = `https://${host}/api/nq/amp_novel_chapters?language=${language}&novel_id=${novelId}&__amp_source_origin=https%3A%2F%2Fwww.ttkan.co`;
     const res = await fetch(tocUrl, {
@@ -33942,10 +35000,10 @@ class Ttkan extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
     });
     const data = await res.json();
     for (const { chapter_id, chapter_name } of data.items) {
-      const chapter = new _main_Chapter__WEBPACK_IMPORTED_MODULE_7__/* .Chapter */ .I({
+      const chapter = new Chapter/* Chapter */.I({
         bookUrl,
         bookname,
-        chapterUrl: `https://${host}/novel/user/page_direct?novel_id=${novelId}&page=${chapter_id}`,
+        chapterUrl: buildTtkanChapterUrl(host, novelId, chapter_id),
         chapterNumber: chapter_id,
         chapterName: chapter_name,
         isVIP: false,
@@ -33959,7 +35017,7 @@ class Ttkan extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
       });
       chapters.push(chapter);
     }
-    return new _main_Book__WEBPACK_IMPORTED_MODULE_6__/* .Book */ .E({
+    return new Book/* Book */.E({
       bookUrl,
       bookname,
       author,
@@ -33970,16 +35028,21 @@ class Ttkan extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
     });
   }
   async chapterParse(chapterUrl, chapterName, isVIP, isPaid, charset, options) {
-    const doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_3__/* .ggetHtmlDOM */ .pG)(chapterUrl, charset, {
+    const doc = await (0,http/* ggetHtmlDOM */.pG)(chapterUrl, charset, {
       headers: {
         "Accept-Language": "zh-CN"
       }
     });
     const content = doc.querySelector(".content");
-    (0,_lib_dom__WEBPACK_IMPORTED_MODULE_2__.rm)("a", true, content);
+    if (!content) {
+      throw new Chapter/* ChapterAbortError */.g(
+        "\u5929\u5929\u770B\u5C0F\u8BF4\u7AE0\u8282\u9875\u9700\u8981\u4EBA\u673A\u6821\u9A8C\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u76EE\u5F55\u9875\u5B8C\u6210\u9A8C\u8BC1\u540E\u91CD\u8BD5"
+      );
+    }
+    ;(0,lib_dom.rm)("a", true, content);
     const ttkanAd = /[wWщшω]{0,3} ?[¸◆⊕●.•＿¤☢⊙▲✿★▪]? ?(?:[tTтⓣ] ?){2}[kKκКⓚ] ?[aAǎáдāΛⓐ] ?[nNⓝ] ?[¸◆⊕●.•＿¤☢⊙▲✿★▪]? ?[cCС￠℃] ?[oO〇○Ο] ?/gi;
-    (0,_lib_dom__WEBPACK_IMPORTED_MODULE_2__/* .rms */ .j3)([ttkanAd], content);
-    const { dom, text, images } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .cleanDOM */ .an)(content, "TM");
+    (0,lib_dom/* rms */.j3)([ttkanAd], content);
+    const { dom, text, images } = await (0,cleanDOM/* cleanDOM */.an)(content, "TM");
     return {
       chapterName,
       contentRaw: content,

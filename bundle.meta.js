@@ -5,10 +5,11 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1290
+// @version        5.2.1303
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
+// @include        /^https?:\/\/(?:www\.)?marumaru\d+\.com\/novel\//
 // @include        /^https?:\/\/[\w-]+\.bookkor\.com\//
 // @exclude        *://www.jjwxc.net/onebook.php?novelid=*&chapterid=*
 // @exclude        *://m.yuzhaige.cc/tag/*/
@@ -326,6 +327,10 @@
 // @match          *://www.ttkan.co/novel/chapters/*
 // @match          *://cn.ttkan.co/novel/chapters/*
 // @match          *://tw.ttkan.co/novel/chapters/*
+// @match          *://www.boluomao1.com/book/*.html
+// @match          *://boluomao1.com/book/*.html
+// @match          *://www.boluomao.com/book/*.html
+// @match          *://boluomao.com/book/*.html
 // @match          *://www.xbyuan.com/*/
 // @match          *://www.ruochu.com/book/*
 // @match          *://www.quanzhifashi.com/novel/*/
@@ -358,7 +363,7 @@
 // @match          *://www.xiguashuwu.com/book/*/
 // @match          *://www.rmkbr.com/*/*/
 // @match          *://www.fdhxs.com/*/*/
-// @match          *://www.alicesw.com/novel/*.html
+// @match          *://www.alicesw.com/books/*
 // @match          *://pornhulu.com/novel/*.html
 // @match          *://xn--yhqvcx66l.xnxnxn7.xyz/novel/*.html
 // @match          *://321dh.org/novel/*.html
