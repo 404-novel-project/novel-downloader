@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1303
+// @version        5.3.1309
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -3463,94 +3463,806 @@ module.exports = {
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, `:host,
-:root {
-  --good-chapter-color: #41b883;
-  --bad-chapter-color: #e73838;
-  --warning-chapter-color: #ff9900;
+___CSS_LOADER_EXPORT___.push([module.id, `.nd-chapter-list-root {
+  --nd-chapter-good: #c9eed3;
+  --nd-chapter-on-good: #072510;
+  --nd-chapter-good-accent: #146c2e;
+  --nd-chapter-warning: #ffdea8;
+  --nd-chapter-on-warning: #2a1700;
+  --nd-chapter-warning-accent: #714600;
+  --nd-chapter-bad: #ffdad6;
+  --nd-chapter-on-bad: #410002;
+  --nd-chapter-bad-accent: #a50f1b;
 }
-div.chapter-list-loading {
-  padding-top: 5em;
-  padding-bottom: 5em;
+.nd-chapter-loading {
+  display: flex;
+  min-height: 260px;
+  padding: 40px 20px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
   text-align: center;
 }
+.nd-chapter-loading h3 {
+  margin: 18px 0 8px;
+  font-size: 19px;
+}
+.nd-chapter-loading p {
+  margin: 0 0 18px;
+  color: var(--nd-on-surface-variant);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.nd-chapter-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.nd-chapter-summary > strong {
+  margin-right: auto;
+  font-size: 15px;
+}
+.nd-chapter-view-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--nd-surface-container);
+}
+.nd-chapter-view-switch button {
+  min-height: 48px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--nd-on-surface-variant);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+}
+.nd-chapter-view-switch button[aria-pressed="true"] {
+  color: var(--nd-on-primary-container);
+  background: var(--nd-primary-container);
+}
+.nd-status-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.nd-status-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 66px;
+  padding: 9px 13px;
+  border: 2px solid transparent;
+  border-radius: 17px;
+  color: var(--nd-on-surface);
+  background: var(--nd-surface-container);
+  text-align: left;
+}
+.nd-status-count strong {
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nd-status-count span {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.nd-status-count[aria-pressed="true"] {
+  border-color: var(--nd-primary);
+}
+.nd-status-count.is-good {
+  color: var(--nd-chapter-on-good);
+  background: var(--nd-chapter-good);
+}
+.nd-status-count.is-warning {
+  color: var(--nd-chapter-on-warning);
+  background: var(--nd-chapter-warning);
+}
+.nd-status-count.is-bad {
+  color: var(--nd-chapter-on-bad);
+  background: var(--nd-chapter-bad);
+}
+.nd-status-filter-help {
+  margin: 0 2px 14px;
+  color: var(--nd-on-surface-variant);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.nd-volume-label {
+  margin: 20px 0 9px;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  font-weight: 650;
+}
+.nd-chapter-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.nd-chapter-item {
+  --tile-bg: var(--nd-chapter-good);
+  --tile-fg: var(--nd-chapter-on-good);
+  --tile-accent: var(--nd-chapter-good-accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "number state" "name name";
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 14px;
+  border-radius: 17px 17px 17px 6px;
+  color: var(--tile-fg);
+  background: var(--tile-bg);
+  text-decoration: none;
+  transition: border-radius 160ms ease, filter 160ms ease;
+}
+.nd-chapter-item:hover {
+  filter: brightness(0.97);
+}
+.nd-chapter-item:active {
+  border-radius: 10px;
+}
+.nd-chapter-item.is-warning {
+  --tile-bg: var(--nd-chapter-warning);
+  --tile-fg: var(--nd-chapter-on-warning);
+  --tile-accent: var(--nd-chapter-warning-accent);
+}
+.nd-chapter-item.is-bad {
+  --tile-bg: var(--nd-chapter-bad);
+  --tile-fg: var(--nd-chapter-on-bad);
+  --tile-accent: var(--nd-chapter-bad-accent);
+}
+.nd-chapter-item[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.nd-chapter-number {
+  grid-area: number;
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.nd-chapter-name {
+  grid-area: name;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.nd-chapter-state {
+  grid-area: state;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tile-accent);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.nd-chapter-state .nd-icon {
+  width: 16px;
+  height: 16px;
+}
+.nd-chapter-groups[data-layout="list"] .nd-chapter-items {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--nd-outline-variant);
+  border-radius: 20px;
+}
+.nd-chapter-groups[data-layout="list"] .nd-chapter-item {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-areas: "number name state";
+  min-height: 58px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--nd-outline-variant);
+  border-radius: 0;
+  color: var(--nd-on-surface);
+  background: transparent;
+  box-shadow: inset 4px 0 var(--tile-accent);
+}
+.nd-chapter-groups[data-layout="list"] .nd-chapter-item:last-child {
+  border-bottom: 0;
+}
+.nd-chapter-groups[data-layout="list"] .nd-chapter-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-chapter-groups[data-layout="list"] .nd-chapter-state {
+  font-size: 11px;
+}
+.nd-chapter-empty {
+  margin: 32px 0;
+  color: var(--nd-on-surface-variant);
+  font-size: 13px;
+  text-align: center;
+}
+@media (prefers-color-scheme: dark) {
+  .nd-chapter-list-root {
+    --nd-chapter-good: #0d3b23;
+    --nd-chapter-on-good: #c8f0d2;
+    --nd-chapter-good-accent: #c8f0d2;
+    --nd-chapter-warning: #4a2d00;
+    --nd-chapter-on-warning: #ffdea8;
+    --nd-chapter-warning-accent: #ffdea8;
+    --nd-chapter-bad: #4e1414;
+    --nd-chapter-on-bad: #ffdad6;
+    --nd-chapter-bad-accent: #ffb4ab;
+  }
+}
+@media (max-width: 640px) {
+  .nd-chapter-summary {
+    gap: 8px;
+  }
+  .nd-chapter-summary > strong {
+    font-size: 14px;
+  }
+  .nd-chapter-view-switch button {
+    min-height: 48px;
+    padding: 0 10px;
+  }
+  .nd-status-strip {
+    gap: 6px;
+  }
+  .nd-status-count {
+    min-height: 62px;
+    padding: 8px 10px;
+  }
+  .nd-status-count strong {
+    font-size: 20px;
+  }
+  .nd-chapter-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nd-chapter-item {
+    min-height: 90px;
+    padding: 12px;
+  }
+  .nd-chapter-groups[data-layout="list"] .nd-chapter-item {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    min-height: 60px;
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 390px) {
+  .nd-status-count span {
+    font-size: 10px;
+  }
+  .nd-chapter-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .nd-chapter-view-switch {
+    align-self: stretch;
+  }
+  .nd-chapter-view-switch button {
+    flex: 1;
+  }
+}
+`, ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "A", 0, /* export default binding */ __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ "./src/ui/DownloadPanel.less"
+(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony import */ var _node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./node_modules/css-loader/dist/runtime/noSourceMaps.js");
+/* harmony import */ var _node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__);
+// Imports
+
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, `.nd-download-view {
+  min-height: 0;
+}
+.nd-center-state {
+  display: flex;
+  min-height: 320px;
+  padding: 48px 24px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+}
+.nd-center-state h3 {
+  margin: 18px 0 8px;
+  font-size: 20px;
+}
+.nd-center-state p {
+  max-width: 360px;
+  margin: 0 0 20px;
+  color: var(--nd-on-surface-variant);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.nd-state-icon {
+  width: 42px;
+  height: 42px;
+  color: var(--nd-primary);
+}
 .nd-spinner {
-  width: 36px;
-  height: 36px;
-  border: 3px solid rgba(var(--mdui-color-surface-variant, 231, 224, 236), 0.5);
-  border-top-color: rgb(var(--mdui-color-primary, 103, 80, 164));
+  width: 38px;
+  height: 38px;
+  border: 4px solid var(--nd-surface-highest);
+  border-top-color: var(--nd-primary);
   border-radius: 50%;
-  animation: nd-spin 0.8s linear infinite;
+  animation: nd-spin 800ms linear infinite;
 }
 @keyframes nd-spin {
   to {
     transform: rotate(360deg);
   }
 }
-div.chapter-list {
-  /* removed inner scroll constraints to let the outer container handle vertical scrolling */
-}
-div.chapter-list .section {
-  margin-top: 1.5em;
+.nd-book-hero {
   display: grid;
-  grid-template-columns: 32% 32% 32%;
-  gap: 4px;
+  grid-template-columns: 82px minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 32px 32px 32px 12px;
+  color: var(--nd-on-primary-container);
+  background: var(--nd-primary-container);
 }
-div.chapter-list .section > h3:first-child {
-  grid-column-end: span 3;
-  text-align: center;
-}
-div.chapter-list .section > div.chapter {
-  text-align: center;
-  border-radius: 6px;
-  margin-left: 8px;
-  margin-top: 6px;
+.nd-book-cover {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 110px;
   overflow: hidden;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  border-radius: 8px 22px 8px 22px;
+  color: #e9ffff;
+  background: #07474c;
+  box-shadow: 5px 6px 0 rgba(0, 32, 34, 0.14);
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 17px;
+  line-height: 1.5;
+  text-align: center;
 }
-div.chapter-list .section > div.chapter:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.nd-book-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-div.chapter-list .section a.disabled {
-  pointer-events: none;
-  cursor: default;
-  opacity: 0.6;
+.nd-book-cover span {
+  padding: 8px;
 }
-div.chapter-list .section a {
-  text-decoration: none;
-  color: inherit;
+.nd-book-info {
+  min-width: 0;
+}
+.nd-book-info h3,
+.nd-running-book h3 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.nd-book-info p,
+.nd-running-book p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.nd-book-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nd-count-shape {
+  display: grid;
+  place-content: center;
+  width: 108px;
+  height: 108px;
+  transform: rotate(-5deg);
+  border-radius: 46% 54% 38% 62% / 56% 38% 62% 44%;
+  color: var(--nd-on-tertiary-container);
+  background: var(--nd-tertiary-container);
+  text-align: center;
+}
+.nd-count-shape > * {
+  transform: rotate(5deg);
+}
+.nd-count-shape strong {
   display: block;
-  padding: 0.5em 12px;
-  font-size: 0.9em;
-  font-weight: 500;
+  font-size: 38px;
+  line-height: 1;
+  letter-spacing: -0.05em;
 }
-div.chapter-list div.chapter.good {
-  background: var(--good-chapter-color);
-  color: white;
+.nd-count-shape span {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 650;
 }
-div.chapter-list div.chapter.bad {
-  background: var(--bad-chapter-color);
-  color: white;
+.nd-format-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
-div.chapter-list div.chapter.good.warning {
-  background: var(--warning-chapter-color);
-  color: white;
+.nd-format-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 1px solid var(--nd-outline-variant);
+  border-radius: 20px;
+  color: var(--nd-on-surface);
+  background: transparent;
+  text-align: left;
+  transition: border-radius 180ms ease, background 180ms ease;
 }
-div.chapter-list div.chapter.bad a,
-div.chapter-list div.chapter.good a,
-div.chapter-list div.chapter.warning a {
-  color: white;
+.nd-format-option[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--nd-on-secondary-container);
+  background: var(--nd-secondary-container);
 }
-.nd-setting-body span.good {
-  color: var(--good-chapter-color);
+.nd-format-option:active {
+  border-radius: 12px;
 }
-.nd-setting-body span.bad {
-  color: var(--bad-chapter-color);
+.nd-format-option-fixed {
+  border-color: transparent;
+  color: var(--nd-on-secondary-container);
+  background: var(--nd-secondary-container);
+  cursor: default;
 }
-.nd-setting-body span.warning {
-  color: var(--warning-chapter-color);
+.nd-format-option-fixed .nd-format-icon {
+  background: rgba(255, 255, 255, 0.24);
+}
+.nd-format-option-fixed small {
+  color: inherit;
+  opacity: 0.75;
+}
+.nd-format-option-fixed .nd-format-check {
+  margin-left: auto;
+  opacity: 1;
+}
+.nd-format-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--nd-surface-high);
+}
+.nd-format-option[aria-pressed="true"] .nd-format-icon {
+  background: rgba(255, 255, 255, 0.24);
+}
+.nd-format-copy {
+  min-width: 0;
+}
+.nd-format-copy strong,
+.nd-format-copy small {
+  display: block;
+}
+.nd-format-copy strong {
+  font-size: 15px;
+}
+.nd-format-copy small {
+  margin-top: 3px;
+  color: var(--nd-on-surface-variant);
+  font-size: 11px;
+}
+.nd-format-option[aria-pressed="true"] small {
+  color: inherit;
+  opacity: 0.75;
+}
+.nd-format-check {
+  margin-left: auto;
+  opacity: 0;
+}
+.nd-format-option[aria-pressed="true"] .nd-format-check {
+  opacity: 1;
+}
+.nd-list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--nd-outline-variant);
+}
+.nd-row-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  color: var(--nd-on-surface-variant);
+  background: var(--nd-surface-container);
+}
+.nd-row-copy {
+  min-width: 0;
+}
+.nd-row-copy strong,
+.nd-row-copy small {
+  display: block;
+}
+.nd-row-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.nd-row-copy small {
+  margin-top: 5px;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.nd-row-action {
+  margin-left: auto;
+}
+.nd-hint {
+  margin: 14px 2px 0;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.nd-progress-view {
+  padding-top: 12px;
+}
+.nd-running-book {
+  margin-bottom: 20px;
+}
+.nd-progress-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+.nd-eta-block {
+  min-width: 0;
+}
+.nd-eta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nd-eta-label .nd-icon {
+  width: 18px;
+  height: 18px;
+}
+.nd-eta-value {
+  margin-top: 12px;
+  color: var(--nd-on-surface);
+  font-size: clamp(32px, 6vw, 54px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.nd-progress-percent {
+  color: var(--nd-primary);
+  font-size: clamp(48px, 8vw, 64px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.nd-progress-percent small {
+  margin-left: 3px;
+  font-size: 0.35em;
+  letter-spacing: 0;
+}
+.nd-wave-progress {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin: 28px 0 20px;
+  overflow: visible;
+}
+.nd-wave-progress path {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.nd-wave-track {
+  stroke: var(--nd-surface-highest);
+}
+.nd-wave-value {
+  stroke: var(--nd-primary);
+  transition: stroke-dasharray 500ms cubic-bezier(0.2, 0, 0, 1);
+}
+.nd-progress-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.nd-stat {
+  padding-left: 12px;
+  border-left: 3px solid var(--nd-outline-variant);
+}
+.nd-stat dt {
+  color: var(--nd-on-surface-variant);
+  font-size: 11px;
+}
+.nd-stat dd {
+  margin: 5px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.nd-current-chapter {
+  padding: 16px 18px;
+  border-radius: 22px 22px 22px 8px;
+  background: var(--nd-surface-container);
+}
+.nd-current-chapter small,
+.nd-current-chapter strong {
+  display: block;
+}
+.nd-current-chapter small {
+  margin-bottom: 6px;
+  color: var(--nd-on-surface-variant);
+  font-size: 11px;
+}
+.nd-current-chapter strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-done-banner,
+.nd-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 32px 32px 12px 32px;
+  color: var(--nd-on-primary-container);
+  background: var(--nd-primary-container);
+}
+.nd-done-shape {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: 42% 58% 62% 38% / 52% 42% 58% 48%;
+  color: var(--nd-on-tertiary-container);
+  background: var(--nd-tertiary-container);
+}
+.nd-done-shape .nd-icon {
+  width: 34px;
+  height: 34px;
+}
+.nd-done-banner h3,
+.nd-error-banner h3 {
+  margin: 0 0 7px;
+  font-size: 23px;
+}
+.nd-done-banner p,
+.nd-error-banner p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.nd-error-banner {
+  color: var(--nd-on-error-container);
+  background: var(--nd-error-container);
+}
+.nd-file-list {
+  margin-top: 22px;
+}
+.nd-file-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--nd-outline-variant);
+}
+.nd-file-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-file-row > .nd-icon:last-child {
+  margin-left: auto;
+  color: var(--nd-primary);
+}
+@media (max-width: 640px) {
+  .nd-book-hero {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+    border-radius: 26px 26px 26px 10px;
+  }
+  .nd-book-cover {
+    width: 64px;
+    height: 88px;
+    border-radius: 7px 18px 7px 18px;
+    font-size: 14px;
+  }
+  .nd-book-info h3 {
+    font-size: 20px;
+  }
+  .nd-count-shape {
+    display: none;
+  }
+  .nd-format-option {
+    min-height: 62px;
+    padding: 9px 12px;
+    border-radius: 18px;
+  }
+  .nd-format-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .nd-format-check {
+    display: none;
+  }
+  .nd-progress-heading {
+    align-items: center;
+  }
+  .nd-eta-value {
+    font-size: clamp(28px, 9vw, 44px);
+  }
+  .nd-progress-percent {
+    font-size: 50px;
+  }
+  .nd-progress-stats {
+    gap: 8px;
+  }
+  .nd-stat {
+    padding-left: 9px;
+  }
+  .nd-stat dd {
+    font-size: 13px;
+  }
+  .nd-done-banner,
+  .nd-error-banner {
+    padding: 20px;
+    gap: 16px;
+  }
+  .nd-done-shape {
+    width: 60px;
+    height: 60px;
+  }
+  .nd-done-banner h3,
+  .nd-error-banner h3 {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-spinner {
+    animation-duration: 1.6s;
+  }
+  .nd-wave-value {
+    transition: none;
+  }
 }
 `, ""]);
 // Exports
@@ -3663,76 +4375,120 @@ ___CSS_LOADER_EXPORT___.push([module.id, `#test-page-div {
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, `.button-div {
+___CSS_LOADER_EXPORT___.push([module.id, `.nd-button-div {
+  --nd-fab-bg: rgb(var(--mdui-color-primary-container, 156, 236, 240));
+  --nd-fab-fg: rgb(var(--mdui-color-on-primary-container, 0, 32, 34));
+  --nd-fab-secondary: rgb(var(--mdui-color-surface-container-high, 226, 233, 232));
+  --nd-fab-on-secondary: rgb(var(--mdui-color-on-surface-variant, 61, 73, 73));
   position: fixed;
-  top: 15%;
-  right: 5%;
   z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-end;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  font-family: "Roboto Flex", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
 }
-.button-div .download {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-end;
-}
-.button-div .nd-fab {
-  border: none;
-  cursor: pointer;
+.nd-fab-cluster {
   display: flex;
   align-items: center;
+  gap: 12px;
+}
+.nd-fab {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  background-color: rgb(var(--mdui-color-primary-container, 234, 221, 255));
-  color: rgb(var(--mdui-color-on-primary-container, 33, 0, 94));
-  box-shadow: var(--mdui-elevation-level3, 0 1.25px 5px 0 rgba(0, 0, 0, 0.19));
-  transition: box-shadow 0.28s cubic-bezier(0.2, 0, 0, 1), background-color 0.28s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
-  position: relative;
-  overflow: hidden;
-  width: 56px;
-  height: 56px;
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px 24px 10px 24px;
+  color: var(--nd-fab-fg);
+  background: var(--nd-fab-bg);
+  box-shadow: 0 8px 24px rgba(0, 25, 27, 0.24);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: nd-fab-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  transition: border-radius 180ms ease, transform 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.nd-fab:hover {
+  filter: brightness(0.97);
+}
+.nd-fab:active {
+  transform: scale(0.96);
   border-radius: 16px;
 }
-.button-div .nd-fab::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: rgb(var(--mdui-color-on-primary-container, 33, 0, 94));
-  opacity: 0;
-  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
-  border-radius: inherit;
+.nd-fab:focus-visible {
+  outline: 3px solid rgb(var(--mdui-color-tertiary-container, 255, 222, 168));
+  outline-offset: 3px;
 }
-.button-div .nd-fab:hover::after {
-  opacity: 0.08;
+.nd-fab .nd-icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  fill: currentColor;
 }
-.button-div .nd-fab:active::after {
-  opacity: 0.12;
+.nd-fab-small {
+  width: 50px;
+  min-height: 50px;
+  padding: 0;
+  border-radius: 18px;
+  color: var(--nd-fab-on-secondary);
+  background: var(--nd-fab-secondary);
+  box-shadow: 0 5px 18px rgba(0, 25, 27, 0.2);
 }
-.button-div .nd-fab:hover {
-  box-shadow: var(--mdui-elevation-level4, 0 1.85px 6.25px 0 rgba(0, 0, 0, 0.19));
+.nd-fab-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  line-height: 1.15;
 }
-.button-div .nd-fab:active {
-  transform: scale(0.96);
-  box-shadow: var(--mdui-elevation-level2, 0 0.85px 3px 0 rgba(0, 0, 0, 0.19));
+.nd-fab-copy > span {
+  font-size: 14px;
 }
-.button-div .nd-fab img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  pointer-events: none;
-  position: relative;
-  z-index: 1;
+.nd-fab-copy small {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  opacity: 0.82;
+  white-space: nowrap;
 }
-.button-div .nd-fab-small {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+.nd-fab-main.is-jump .nd-fab-copy > span {
+  font-size: 16px;
 }
-.button-div .nd-fab-small img {
-  width: 20px;
-  height: 20px;
+@keyframes nd-fab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 640px) {
+  .nd-button-div {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .nd-fab {
+    min-height: 60px;
+    padding: 0 20px;
+  }
+  .nd-fab-small {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  .nd-fab-copy > span {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-fab {
+    animation: none;
+    transition: none;
+  }
 }
 `, ""]);
 // Exports
@@ -3758,110 +4514,542 @@ ___CSS_LOADER_EXPORT___.push([module.id, `.button-div {
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, `/* MDUI Material 3 风格设置页面 */
-.nd-setting-dialog {
-  --z-index: 100000;
+___CSS_LOADER_EXPORT___.push([module.id, `.nd-ui-root {
+  --nd-primary: rgb(var(--mdui-color-primary, 0, 95, 103));
+  --nd-on-primary: rgb(var(--mdui-color-on-primary, 255, 255, 255));
+  --nd-primary-container: rgb(var(--mdui-color-primary-container, 156, 236, 240));
+  --nd-on-primary-container: rgb(var(--mdui-color-on-primary-container, 0, 32, 34));
+  --nd-secondary-container: rgb(var(--mdui-color-secondary-container, 241, 218, 255));
+  --nd-on-secondary-container: rgb(var(--mdui-color-on-secondary-container, 37, 19, 49));
+  --nd-tertiary-container: rgb(var(--mdui-color-tertiary-container, 255, 222, 168));
+  --nd-on-tertiary-container: rgb(var(--mdui-color-on-tertiary-container, 42, 23, 0));
+  --nd-surface: rgb(var(--mdui-color-surface, 246, 250, 249));
+  --nd-surface-low: rgb(var(--mdui-color-surface-container-low, 239, 244, 243));
+  --nd-surface-container: rgb(var(--mdui-color-surface-container, 232, 238, 237));
+  --nd-surface-high: rgb(var(--mdui-color-surface-container-high, 226, 233, 232));
+  --nd-surface-highest: rgb(var(--mdui-color-surface-container-highest, 220, 227, 226));
+  --nd-on-surface: rgb(var(--mdui-color-on-surface, 21, 29, 29));
+  --nd-on-surface-variant: rgb(var(--mdui-color-on-surface-variant, 61, 73, 73));
+  --nd-outline: rgb(var(--mdui-color-outline, 110, 121, 121));
+  --nd-outline-variant: rgb(var(--mdui-color-outline-variant, 188, 200, 199));
+  --nd-error-container: rgb(var(--mdui-color-error-container, 255, 218, 214));
+  --nd-on-error-container: rgb(var(--mdui-color-on-error-container, 65, 0, 2));
+  --nd-inverse-surface: rgb(var(--mdui-color-inverse-surface, 42, 50, 50));
+  --nd-inverse-on-surface: rgb(var(--mdui-color-inverse-on-surface, 236, 242, 241));
+  color: var(--nd-on-surface);
+  font-family: "Roboto Flex", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-synthesis: none;
 }
-.nd-setting-dialog::part(overlay) {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+.nd-ui-root *,
+.nd-ui-root *::before,
+.nd-ui-root *::after {
+  box-sizing: border-box;
 }
-.nd-setting-dialog::part(panel) {
-  max-width: 780px;
-  width: 90vw;
-  max-height: 90vh;
-  background-color: rgb(var(--mdui-color-surface-container-high, 236, 230, 240));
+.nd-ui-root button,
+.nd-ui-root input,
+.nd-ui-root select {
+  font: inherit;
 }
-.nd-setting {
-  min-height: 400px;
+.nd-ui-root button {
+  cursor: pointer;
+}
+.nd-ui-root button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+.nd-ui-root button:focus-visible,
+.nd-ui-root a:focus-visible,
+.nd-ui-root summary:focus-visible,
+.nd-ui-root mdui-switch:focus-visible,
+.nd-ui-root mdui-select:focus-visible,
+.nd-ui-root mdui-text-field:focus-visible,
+.nd-ui-root mdui-radio:focus-visible {
+  outline: 3px solid var(--nd-tertiary-container);
+  outline-offset: 3px;
+}
+.nd-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+.nd-overlay {
+  position: fixed;
+  z-index: 2147483646;
+  inset: 0;
+}
+.nd-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(5, 19, 19, 0.44);
+  cursor: default;
+}
+.nd-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: flex;
   flex-direction: column;
+  width: min(760px, calc(100vw - 48px));
+  height: min(740px, calc(100vh - 48px));
+  height: min(740px, calc(100dvh - 48px));
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  border-radius: 36px;
+  color: var(--nd-on-surface);
+  background: var(--nd-surface);
+  box-shadow: 0 24px 70px rgba(0, 25, 27, 0.28);
+  animation: nd-dialog-in 360ms cubic-bezier(0.2, 0, 0, 1) both;
 }
-.tab-panel {
-  padding: 16px 8px;
-  max-height: 70vh;
-  overflow-y: auto;
+@keyframes nd-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -47%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
-.tab-panel::-webkit-scrollbar {
-  width: 8px;
+.nd-grab-handle {
+  display: none;
 }
-.tab-panel::-webkit-scrollbar-track {
+.nd-panel-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 18px 14px 24px;
+}
+.nd-app-symbol {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 17px 17px 7px 17px;
+  color: var(--nd-on-primary-container);
+  background: var(--nd-primary-container);
+}
+.nd-app-symbol .nd-icon {
+  width: 26px;
+  height: 26px;
+}
+.nd-panel-heading {
+  min-width: 0;
+}
+.nd-panel-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.nd-panel-heading p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+}
+.nd-panel-heading p::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nd-primary);
+}
+.nd-header-action {
+  margin-left: auto;
+}
+.nd-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--nd-on-surface-variant);
   background: transparent;
 }
-.tab-panel::-webkit-scrollbar-thumb {
-  background-color: rgba(var(--mdui-color-on-surface-variant, 73, 69, 78), 0.3);
-  border-radius: 4px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+.nd-icon-button:hover {
+  background: var(--nd-surface-high);
 }
-.tab-panel::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(var(--mdui-color-on-surface-variant, 73, 69, 78), 0.5);
+.nd-icon-button:active {
+  border-radius: 15px;
 }
-.setting-section {
-  margin: 12px 0;
-}
-.section-title {
-  font-size: 1em;
-  font-weight: 500;
-  margin: 12px 0 8px 0;
-  color: rgb(var(--mdui-color-on-surface, 28, 27, 31));
-}
-.setting-switches {
+.nd-primary-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex: 0 0 auto;
+  gap: 4px;
+  margin: 0 24px 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--nd-surface-container);
 }
-.setting-item {
+.nd-tab {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--nd-on-surface-variant);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 180ms ease, color 180ms ease, border-radius 180ms ease;
+}
+.nd-tab .nd-icon {
+  width: 19px;
+  height: 19px;
+}
+.nd-tab[aria-selected="true"] {
+  color: var(--nd-on-primary-container);
+  background: var(--nd-primary-container);
+}
+.nd-tab:active {
+  border-radius: 14px;
+}
+.nd-tab-view {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+.nd-view-scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--nd-outline-variant) transparent;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.nd-view {
+  padding: 20px 24px 28px;
+}
+.nd-section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background-color: rgba(var(--mdui-color-surface-container, 243, 237, 247), 0.5);
-  border-radius: 12px;
+  gap: 12px;
+  margin: 24px 0 12px;
+}
+.nd-section-heading:first-child {
+  margin-top: 0;
+}
+.nd-section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.nd-section-value {
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  text-align: right;
+}
+.nd-panel-footer {
+  flex: 0 0 auto;
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--nd-outline-variant);
+  background: var(--nd-surface);
+}
+.nd-footer-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nd-footer-note {
+  margin-right: auto;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.nd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: border-radius 160ms ease, transform 160ms ease, filter 160ms ease;
+}
+.nd-btn:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+.nd-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  border-radius: 16px;
+}
+.nd-btn-primary {
+  color: var(--nd-on-primary);
+  background: var(--nd-primary);
+}
+.nd-btn-tonal {
+  color: var(--nd-on-secondary-container);
+  background: var(--nd-secondary-container);
+}
+.nd-btn-text {
+  padding: 0 14px;
+  color: var(--nd-primary);
+  background: transparent;
+}
+.nd-btn-large {
+  min-height: 58px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.nd-text-button {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--nd-primary);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.nd-text-button:hover {
+  background: var(--nd-surface-container);
+}
+.nd-setting-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 68px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--nd-outline-variant);
   cursor: pointer;
-  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
   user-select: none;
 }
-.setting-item:hover {
-  background-color: rgba(var(--mdui-color-surface-container-highest, 229, 224, 236), 0.8);
+.nd-setting-copy {
+  min-width: 0;
 }
-.setting-label {
-  font-size: 15px;
-  font-weight: 400;
-  color: rgb(var(--mdui-color-on-surface, 28, 27, 31));
-  flex-grow: 1;
+.nd-setting-copy strong,
+.nd-setting-copy small {
+  display: block;
 }
-.setting-grid {
+.nd-setting-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.nd-setting-copy small {
+  margin-top: 5px;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.nd-setting-item > mdui-switch {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.nd-setting-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 12px;
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
 }
-.full-width-field {
-  grid-column: span 2;
-}
-.setting-grid mdui-text-field {
+.nd-setting-grid mdui-text-field {
   width: 100%;
 }
 mdui-radio-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 4px;
 }
 mdui-radio {
-  padding: 8px 12px;
-  border-radius: 12px;
-  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
+  min-height: 48px;
+  padding: 9px 12px;
+  border-radius: 14px;
 }
 mdui-radio:hover {
-  background-color: rgba(var(--mdui-color-surface-container-highest, 229, 224, 236), 0.5);
+  background: var(--nd-surface-low);
 }
-/* 日志页面 */
+.nd-hint {
+  margin: 14px 2px 0;
+  color: var(--nd-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.nd-subtabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--nd-surface-container);
+}
+.nd-subtabs button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--nd-on-surface-variant);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nd-subtabs button[aria-pressed="true"] {
+  color: var(--nd-on-primary-container);
+  background: var(--nd-primary-container);
+}
 #novel-downloader-log {
-  max-height: 300px;
-  overflow: scroll;
+  max-height: 440px;
+  margin: 18px 0 0;
+  padding: 16px;
+  overflow: auto;
+  border-radius: 18px;
+  color: var(--nd-on-surface-variant);
+  background: var(--nd-surface-container);
+  font: 12px/1.8 ui-monospace, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nd-toast {
+  position: fixed;
+  z-index: 2147483647;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 12px 18px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  color: var(--nd-inverse-on-surface);
+  background: var(--nd-inverse-surface);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  font-size: 13px;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .nd-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100vh - 10px);
+    height: calc(100dvh - 10px);
+    max-height: none;
+    transform: none;
+    border-radius: 32px 32px 0 0;
+    animation-name: nd-sheet-in;
+  }
+  @keyframes nd-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(42px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  .nd-grab-handle {
+    display: block;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 4px;
+    background: var(--nd-outline-variant);
+  }
+  .nd-panel-header {
+    padding: 10px 10px 12px 16px;
+  }
+  .nd-app-symbol {
+    width: 42px;
+    height: 42px;
+    border-radius: 15px 15px 7px 15px;
+  }
+  .nd-panel-heading h2 {
+    font-size: 18px;
+  }
+  .nd-primary-tabs {
+    margin: 0 12px 2px;
+  }
+  .nd-tab {
+    min-height: 48px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .nd-view {
+    padding: 16px 16px 26px;
+  }
+  .nd-setting-grid {
+    grid-template-columns: 1fr;
+  }
+  .nd-panel-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  .nd-footer-group {
+    gap: 6px;
+  }
+  .nd-footer-note {
+    font-size: 11px;
+  }
+  .nd-btn {
+    min-height: 52px;
+    padding: 0 20px;
+  }
+  .nd-btn-large {
+    flex: 1 1 auto;
+    min-height: 58px;
+  }
+  .nd-section-heading {
+    align-items: flex-start;
+  }
+  .nd-section-value {
+    max-width: 55%;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 390px) {
+  .nd-tab {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .nd-tab .nd-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .nd-footer-note {
+    display: none;
+  }
+  .nd-footer-group .nd-btn-primary {
+    flex: 1 1 auto;
+  }
+}
+@media (pointer: coarse) {
+  .nd-tab,
+  .nd-subtabs button,
+  .nd-text-button {
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-ui-root *,
+  .nd-ui-root *::before,
+  .nd-ui-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 `, ""]);
 // Exports
@@ -4144,101 +5332,37 @@ div.main {
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, `.filter-setting {
-  padding-top: 0.4em;
-  padding-bottom: 0.8em;
-  text-align: center;
+___CSS_LOADER_EXPORT___.push([module.id, `.nd-filter-setting {
+  padding-top: 2px;
 }
-
-.filter-input {
-  margin-bottom: 12px;
+.nd-filter-grid {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 12px;
 }
-
-.filter-description {
-  font-size: 14px;
-  line-height: 1.6;
-  color: rgb(var(--mdui-color-on-surface-variant, 73,69,79));
-  background-color: rgba(var(--mdui-color-surface-container, 243,237,247), 0.5);
-  padding: 12px;
-  border-radius: 12px;
+.nd-filter-grid mdui-select:only-child {
+  grid-column: 1 / -1;
+}
+.nd-filter-description {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: var(--nd-on-surface-variant);
+  background: var(--nd-surface-low);
+  font-size: 12px;
+  line-height: 1.65;
   text-align: left;
 }
-`, ""]);
-// Exports
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, /* export default binding */ __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ "./src/ui/dialog.css"
-(module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-/* harmony import */ var _node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./node_modules/css-loader/dist/runtime/noSourceMaps.js");
-/* harmony import */ var _node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./node_modules/css-loader/dist/runtime/api.js");
-/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__);
-// Imports
-
-
-var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
-// Module
-___CSS_LOADER_EXPORT___.push([module.id, `/* MDUI dialog 自定义样式 */
-mdui-dialog {
-  --z-index: 100000;
+.nd-filter-description p {
+  margin: 0;
 }
-
-mdui-dialog::part(panel) {
-  max-height: 85vh;
-  background-color: rgb(var(--mdui-color-surface-container-high, 236,230,240));
+.nd-filter-description p + p {
+  margin-top: 6px;
 }
-
-.nd-dialog-close {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 24px;
-  line-height: 1;
-  color: rgb(var(--mdui-color-on-surface-variant, 73,69,78));
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.nd-dialog-close:hover {
-  background-color: rgba(var(--mdui-color-on-surface-variant, 73,69,78), 0.08);
-}
-
-.nd-dialog-close:active {
-  background-color: rgba(var(--mdui-color-on-surface-variant, 73,69,78), 0.12);
-}
-
-.dialog > .body {
-  background-color: rgb(var(--mdui-color-surface-container-high, 236,230,240));
-  border: 1px solid rgba(var(--mdui-color-outline-variant, 196,199,197), 0.5);
-  text-align: left;
-
-  line-height: 1.5;
-  padding: 1em;
-
-  overflow: auto;
-  min-width: 280px;
-
-  height: calc(100% - 2.1em);
-  max-height: 900px;
+@media (max-width: 640px) {
+  .nd-filter-grid {
+    grid-template-columns: 1fr;
+  }
 }
 `, ""]);
 // Exports
@@ -4265,122 +5389,6 @@ mdui-dialog::part(panel) {
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
 ___CSS_LOADER_EXPORT___.push([module.id, `:host{--mdui-breakpoint-xs:0px;--mdui-breakpoint-sm:600px;--mdui-breakpoint-md:840px;--mdui-breakpoint-lg:1080px;--mdui-breakpoint-xl:1440px;--mdui-breakpoint-xxl:1920px}:host{--mdui-color-primary-light:103,80,164;--mdui-color-primary-container-light:234,221,255;--mdui-color-on-primary-light:255,255,255;--mdui-color-on-primary-container-light:33,0,94;--mdui-color-inverse-primary-light:208,188,255;--mdui-color-secondary-light:98,91,113;--mdui-color-secondary-container-light:232,222,248;--mdui-color-on-secondary-light:255,255,255;--mdui-color-on-secondary-container-light:30,25,43;--mdui-color-tertiary-light:125,82,96;--mdui-color-tertiary-container-light:255,216,228;--mdui-color-on-tertiary-light:255,255,255;--mdui-color-on-tertiary-container-light:55,11,30;--mdui-color-surface-light:254,247,255;--mdui-color-surface-dim-light:222,216,225;--mdui-color-surface-bright-light:254,247,255;--mdui-color-surface-container-lowest-light:255,255,255;--mdui-color-surface-container-low-light:247,242,250;--mdui-color-surface-container-light:243,237,247;--mdui-color-surface-container-high-light:236,230,240;--mdui-color-surface-container-highest-light:230,224,233;--mdui-color-surface-variant-light:231,224,236;--mdui-color-on-surface-light:28,27,31;--mdui-color-on-surface-variant-light:73,69,78;--mdui-color-inverse-surface-light:49,48,51;--mdui-color-inverse-on-surface-light:244,239,244;--mdui-color-background-light:254,247,255;--mdui-color-on-background-light:28,27,31;--mdui-color-error-light:179,38,30;--mdui-color-error-container-light:249,222,220;--mdui-color-on-error-light:255,255,255;--mdui-color-on-error-container-light:65,14,11;--mdui-color-outline-light:121,116,126;--mdui-color-outline-variant-light:196,199,197;--mdui-color-shadow-light:0,0,0;--mdui-color-surface-tint-color-light:103,80,164;--mdui-color-scrim-light:0,0,0;--mdui-color-primary-dark:208,188,255;--mdui-color-primary-container-dark:79,55,139;--mdui-color-on-primary-dark:55,30,115;--mdui-color-on-primary-container-dark:234,221,255;--mdui-color-inverse-primary-dark:103,80,164;--mdui-color-secondary-dark:204,194,220;--mdui-color-secondary-container-dark:74,68,88;--mdui-color-on-secondary-dark:51,45,65;--mdui-color-on-secondary-container-dark:232,222,248;--mdui-color-tertiary-dark:239,184,200;--mdui-color-tertiary-container-dark:99,59,72;--mdui-color-on-tertiary-dark:73,37,50;--mdui-color-on-tertiary-container-dark:255,216,228;--mdui-color-surface-dark:20,18,24;--mdui-color-surface-dim-dark:20,18,24;--mdui-color-surface-bright-dark:59,56,62;--mdui-color-surface-container-lowest-dark:15,13,19;--mdui-color-surface-container-low-dark:29,27,32;--mdui-color-surface-container-dark:33,31,38;--mdui-color-surface-container-high-dark:43,41,48;--mdui-color-surface-container-highest-dark:54,52,59;--mdui-color-surface-variant-dark:73,69,79;--mdui-color-on-surface-dark:230,225,229;--mdui-color-on-surface-variant-dark:202,196,208;--mdui-color-inverse-surface-dark:230,225,229;--mdui-color-inverse-on-surface-dark:49,48,51;--mdui-color-background-dark:20,18,24;--mdui-color-on-background-dark:230,225,229;--mdui-color-error-dark:242,184,181;--mdui-color-error-container-dark:140,29,24;--mdui-color-on-error-dark:96,20,16;--mdui-color-on-error-container-dark:249,222,220;--mdui-color-outline-dark:147,143,153;--mdui-color-outline-variant-dark:68,71,70;--mdui-color-shadow-dark:0,0,0;--mdui-color-surface-tint-color-dark:208,188,255;--mdui-color-scrim-dark:0,0,0;font-size:16px}.mdui-theme-light,:host{color-scheme:light;--mdui-color-primary:var(--mdui-color-primary-light);--mdui-color-primary-container:var(--mdui-color-primary-container-light);--mdui-color-on-primary:var(--mdui-color-on-primary-light);--mdui-color-on-primary-container:var(--mdui-color-on-primary-container-light);--mdui-color-inverse-primary:var(--mdui-color-inverse-primary-light);--mdui-color-secondary:var(--mdui-color-secondary-light);--mdui-color-secondary-container:var(--mdui-color-secondary-container-light);--mdui-color-on-secondary:var(--mdui-color-on-secondary-light);--mdui-color-on-secondary-container:var(--mdui-color-on-secondary-container-light);--mdui-color-tertiary:var(--mdui-color-tertiary-light);--mdui-color-tertiary-container:var(--mdui-color-tertiary-container-light);--mdui-color-on-tertiary:var(--mdui-color-on-tertiary-light);--mdui-color-on-tertiary-container:var(--mdui-color-on-tertiary-container-light);--mdui-color-surface:var(--mdui-color-surface-light);--mdui-color-surface-dim:var(--mdui-color-surface-dim-light);--mdui-color-surface-bright:var(--mdui-color-surface-bright-light);--mdui-color-surface-container-lowest:var(--mdui-color-surface-container-lowest-light);--mdui-color-surface-container-low:var(--mdui-color-surface-container-low-light);--mdui-color-surface-container:var(--mdui-color-surface-container-light);--mdui-color-surface-container-high:var(--mdui-color-surface-container-high-light);--mdui-color-surface-container-highest:var(--mdui-color-surface-container-highest-light);--mdui-color-surface-variant:var(--mdui-color-surface-variant-light);--mdui-color-on-surface:var(--mdui-color-on-surface-light);--mdui-color-on-surface-variant:var(--mdui-color-on-surface-variant-light);--mdui-color-inverse-surface:var(--mdui-color-inverse-surface-light);--mdui-color-inverse-on-surface:var(--mdui-color-inverse-on-surface-light);--mdui-color-background:var(--mdui-color-background-light);--mdui-color-on-background:var(--mdui-color-on-background-light);--mdui-color-error:var(--mdui-color-error-light);--mdui-color-error-container:var(--mdui-color-error-container-light);--mdui-color-on-error:var(--mdui-color-on-error-light);--mdui-color-on-error-container:var(--mdui-color-on-error-container-light);--mdui-color-outline:var(--mdui-color-outline-light);--mdui-color-outline-variant:var(--mdui-color-outline-variant-light);--mdui-color-shadow:var(--mdui-color-shadow-light);--mdui-color-surface-tint-color:var(--mdui-color-surface-tint-color-light);--mdui-color-scrim:var(--mdui-color-scrim-light);color:rgb(var(--mdui-color-on-background));background-color:rgb(var(--mdui-color-background))}.mdui-theme-dark{color-scheme:dark;--mdui-color-primary:var(--mdui-color-primary-dark);--mdui-color-primary-container:var(--mdui-color-primary-container-dark);--mdui-color-on-primary:var(--mdui-color-on-primary-dark);--mdui-color-on-primary-container:var(--mdui-color-on-primary-container-dark);--mdui-color-inverse-primary:var(--mdui-color-inverse-primary-dark);--mdui-color-secondary:var(--mdui-color-secondary-dark);--mdui-color-secondary-container:var(--mdui-color-secondary-container-dark);--mdui-color-on-secondary:var(--mdui-color-on-secondary-dark);--mdui-color-on-secondary-container:var(--mdui-color-on-secondary-container-dark);--mdui-color-tertiary:var(--mdui-color-tertiary-dark);--mdui-color-tertiary-container:var(--mdui-color-tertiary-container-dark);--mdui-color-on-tertiary:var(--mdui-color-on-tertiary-dark);--mdui-color-on-tertiary-container:var(--mdui-color-on-tertiary-container-dark);--mdui-color-surface:var(--mdui-color-surface-dark);--mdui-color-surface-dim:var(--mdui-color-surface-dim-dark);--mdui-color-surface-bright:var(--mdui-color-surface-bright-dark);--mdui-color-surface-container-lowest:var(--mdui-color-surface-container-lowest-dark);--mdui-color-surface-container-low:var(--mdui-color-surface-container-low-dark);--mdui-color-surface-container:var(--mdui-color-surface-container-dark);--mdui-color-surface-container-high:var(--mdui-color-surface-container-high-dark);--mdui-color-surface-container-highest:var(--mdui-color-surface-container-highest-dark);--mdui-color-surface-variant:var(--mdui-color-surface-variant-dark);--mdui-color-on-surface:var(--mdui-color-on-surface-dark);--mdui-color-on-surface-variant:var(--mdui-color-on-surface-variant-dark);--mdui-color-inverse-surface:var(--mdui-color-inverse-surface-dark);--mdui-color-inverse-on-surface:var(--mdui-color-inverse-on-surface-dark);--mdui-color-background:var(--mdui-color-background-dark);--mdui-color-on-background:var(--mdui-color-on-background-dark);--mdui-color-error:var(--mdui-color-error-dark);--mdui-color-error-container:var(--mdui-color-error-container-dark);--mdui-color-on-error:var(--mdui-color-on-error-dark);--mdui-color-on-error-container:var(--mdui-color-on-error-container-dark);--mdui-color-outline:var(--mdui-color-outline-dark);--mdui-color-outline-variant:var(--mdui-color-outline-variant-dark);--mdui-color-shadow:var(--mdui-color-shadow-dark);--mdui-color-surface-tint-color:var(--mdui-color-surface-tint-color-dark);--mdui-color-scrim:var(--mdui-color-scrim-dark);color:rgb(var(--mdui-color-on-background));background-color:rgb(var(--mdui-color-background))}@media (prefers-color-scheme:dark){.mdui-theme-auto{color-scheme:dark;--mdui-color-primary:var(--mdui-color-primary-dark);--mdui-color-primary-container:var(--mdui-color-primary-container-dark);--mdui-color-on-primary:var(--mdui-color-on-primary-dark);--mdui-color-on-primary-container:var(--mdui-color-on-primary-container-dark);--mdui-color-inverse-primary:var(--mdui-color-inverse-primary-dark);--mdui-color-secondary:var(--mdui-color-secondary-dark);--mdui-color-secondary-container:var(--mdui-color-secondary-container-dark);--mdui-color-on-secondary:var(--mdui-color-on-secondary-dark);--mdui-color-on-secondary-container:var(--mdui-color-on-secondary-container-dark);--mdui-color-tertiary:var(--mdui-color-tertiary-dark);--mdui-color-tertiary-container:var(--mdui-color-tertiary-container-dark);--mdui-color-on-tertiary:var(--mdui-color-on-tertiary-dark);--mdui-color-on-tertiary-container:var(--mdui-color-on-tertiary-container-dark);--mdui-color-surface:var(--mdui-color-surface-dark);--mdui-color-surface-dim:var(--mdui-color-surface-dim-dark);--mdui-color-surface-bright:var(--mdui-color-surface-bright-dark);--mdui-color-surface-container-lowest:var(--mdui-color-surface-container-lowest-dark);--mdui-color-surface-container-low:var(--mdui-color-surface-container-low-dark);--mdui-color-surface-container:var(--mdui-color-surface-container-dark);--mdui-color-surface-container-high:var(--mdui-color-surface-container-high-dark);--mdui-color-surface-container-highest:var(--mdui-color-surface-container-highest-dark);--mdui-color-surface-variant:var(--mdui-color-surface-variant-dark);--mdui-color-on-surface:var(--mdui-color-on-surface-dark);--mdui-color-on-surface-variant:var(--mdui-color-on-surface-variant-dark);--mdui-color-inverse-surface:var(--mdui-color-inverse-surface-dark);--mdui-color-inverse-on-surface:var(--mdui-color-inverse-on-surface-dark);--mdui-color-background:var(--mdui-color-background-dark);--mdui-color-on-background:var(--mdui-color-on-background-dark);--mdui-color-error:var(--mdui-color-error-dark);--mdui-color-error-container:var(--mdui-color-error-container-dark);--mdui-color-on-error:var(--mdui-color-on-error-dark);--mdui-color-on-error-container:var(--mdui-color-on-error-container-dark);--mdui-color-outline:var(--mdui-color-outline-dark);--mdui-color-outline-variant:var(--mdui-color-outline-variant-dark);--mdui-color-shadow:var(--mdui-color-shadow-dark);--mdui-color-surface-tint-color:var(--mdui-color-surface-tint-color-dark);--mdui-color-scrim:var(--mdui-color-scrim-dark);color:rgb(var(--mdui-color-on-background));background-color:rgb(var(--mdui-color-background))}}:host{--mdui-elevation-level0:none;--mdui-elevation-level1:0 0.5px 1.5px 0 rgba(var(--mdui-color-shadow), 19%),0 0 1px 0 rgba(var(--mdui-color-shadow), 3.9%);--mdui-elevation-level2:0 0.85px 3px 0 rgba(var(--mdui-color-shadow), 19%),0 0.25px 1px 0 rgba(var(--mdui-color-shadow), 3.9%);--mdui-elevation-level3:0 1.25px 5px 0 rgba(var(--mdui-color-shadow), 19%),0 0.3333px 1.5px 0 rgba(var(--mdui-color-shadow), 3.9%);--mdui-elevation-level4:0 1.85px 6.25px 0 rgba(var(--mdui-color-shadow), 19%),0 0.5px 1.75px 0 rgba(var(--mdui-color-shadow), 3.9%);--mdui-elevation-level5:0 2.75px 9px 0 rgba(var(--mdui-color-shadow), 19%),0 0.25px 3px 0 rgba(var(--mdui-color-shadow), 3.9%)}:host{--mdui-motion-easing-linear:cubic-bezier(0, 0, 1, 1);--mdui-motion-easing-standard:cubic-bezier(0.2, 0, 0, 1);--mdui-motion-easing-standard-accelerate:cubic-bezier(0.3, 0, 1, 1);--mdui-motion-easing-standard-decelerate:cubic-bezier(0, 0, 0, 1);--mdui-motion-easing-emphasized:var(--mdui-motion-easing-standard);--mdui-motion-easing-emphasized-accelerate:cubic-bezier(0.3, 0, 0.8, 0.15);--mdui-motion-easing-emphasized-decelerate:cubic-bezier(0.05, 0.7, 0.1, 1);--mdui-motion-duration-short1:50ms;--mdui-motion-duration-short2:100ms;--mdui-motion-duration-short3:150ms;--mdui-motion-duration-short4:200ms;--mdui-motion-duration-medium1:250ms;--mdui-motion-duration-medium2:300ms;--mdui-motion-duration-medium3:350ms;--mdui-motion-duration-medium4:400ms;--mdui-motion-duration-long1:450ms;--mdui-motion-duration-long2:500ms;--mdui-motion-duration-long3:550ms;--mdui-motion-duration-long4:600ms;--mdui-motion-duration-extra-long1:700ms;--mdui-motion-duration-extra-long2:800ms;--mdui-motion-duration-extra-long3:900ms;--mdui-motion-duration-extra-long4:1000ms}.mdui-prose{line-height:1.75;word-wrap:break-word}.mdui-prose :first-child{margin-top:0}.mdui-prose :last-child{margin-bottom:0}.mdui-prose code,.mdui-prose kbd,.mdui-prose pre,.mdui-prose pre tt,.mdui-prose samp{font-family:Consolas,Courier,"Courier New",monospace}.mdui-prose caption{text-align:left}.mdui-prose [draggable=true],.mdui-prose [draggable]{cursor:move}.mdui-prose [draggable=false]{cursor:inherit}.mdui-prose dl,.mdui-prose form,.mdui-prose ol,.mdui-prose p,.mdui-prose ul{margin-top:1.25em;margin-bottom:1.25em}.mdui-prose a{text-decoration:none;outline:0;color:rgb(var(--mdui-color-primary))}.mdui-prose a:focus,.mdui-prose a:hover{border-bottom:.0625rem solid rgb(var(--mdui-color-primary))}.mdui-prose small{font-size:.875em}.mdui-prose strong{font-weight:600}.mdui-prose blockquote{margin:1.6em 2em;padding-left:1em;border-left:.25rem solid rgb(var(--mdui-color-surface-variant))}@media only screen and (max-width:599.98px){.mdui-prose blockquote{margin:1.6em 0}}.mdui-prose blockquote footer{font-size:86%;color:rgb(var(--mdui-color-on-surface-variant))}.mdui-prose mark{color:inherit;background-color:rgb(var(--mdui-color-secondary-container));border-bottom:.0625rem solid rgb(var(--mdui-color-secondary));margin:0 .375rem;padding:.125rem}.mdui-prose h1,.mdui-prose h2,.mdui-prose h3,.mdui-prose h4,.mdui-prose h5,.mdui-prose h6{font-weight:400}.mdui-prose h1 small,.mdui-prose h2 small,.mdui-prose h3 small,.mdui-prose h4 small,.mdui-prose h5 small,.mdui-prose h6 small{font-weight:inherit;font-size:65%;color:rgb(var(--mdui-color-on-surface-variant))}.mdui-prose h1 strong,.mdui-prose h2 strong,.mdui-prose h3 strong,.mdui-prose h4 strong,.mdui-prose h5 strong,.mdui-prose h6 strong{font-weight:600}.mdui-prose h1{font-size:2.5em;margin-top:0;margin-bottom:1.25em;line-height:1.1111}.mdui-prose h2{font-size:1.875em;margin-top:2.25em;margin-bottom:1.125em;line-height:1.3333}.mdui-prose h3{font-size:1.5em;margin-top:2em;margin-bottom:1em;line-height:1.6}.mdui-prose h4{font-size:1.25em;margin-top:1.875em;margin-bottom:.875em;line-height:1.5}.mdui-prose h2+*,.mdui-prose h3+*,.mdui-prose h4+*,.mdui-prose hr+*{margin-top:0}.mdui-prose code,.mdui-prose kbd{font-size:.875em;color:rgb(var(--mdui-color-on-surface-container));background-color:rgba(var(--mdui-color-surface-variant),.28);padding:.125rem .375rem;border-radius:var(--mdui-shape-corner-extra-small)}.mdui-prose kbd{font-size:.9em}.mdui-prose abbr[title]{text-decoration:none;cursor:help;border-bottom:.0625rem dotted rgb(var(--mdui-color-on-surface-variant))}.mdui-prose ins,.mdui-prose u{text-decoration:none;border-bottom:.0625rem solid rgb(var(--mdui-color-on-surface-variant))}.mdui-prose del{text-decoration:line-through}.mdui-prose hr{margin-top:3em;margin-bottom:3em;border:none;border-bottom:.0625rem solid rgb(var(--mdui-color-surface-variant))}.mdui-prose pre{margin-top:1.7143em;margin-bottom:1.7143em}.mdui-prose pre code{padding:.8571em 1.1429em;overflow-x:auto;-webkit-overflow-scrolling:touch;background-color:rgb(var(--mdui-color-surface-container));color:rgb(var(--mdui-color-on-surface-container));border-radius:var(--mdui-shape-corner-extra-small)}.mdui-prose ol,.mdui-prose ul{padding-left:1.625em}.mdui-prose ul{list-style-type:disc}.mdui-prose ol{list-style-type:decimal}.mdui-prose ol[type="A"]{list-style-type:upper-alpha}.mdui-prose ol[type="a"]{list-style-type:lower-alpha}.mdui-prose ol[type="I"]{list-style-type:upper-roman}.mdui-prose ol[type="i"]{list-style-type:lower-roman}.mdui-prose ol[type="1"]{list-style-type:decimal}.mdui-prose li{margin-top:.5em;margin-bottom:.5em}.mdui-prose ol>li,.mdui-prose ul>li{padding-left:.375em}.mdui-prose ol>li>p,.mdui-prose ul>li>p{margin-top:.75em;margin-bottom:.75em}.mdui-prose ol>li>:first-child,.mdui-prose ul>li>:first-child{margin-top:1.25em}.mdui-prose ol>li>:last-child,.mdui-prose ul>li>:last-child{margin-bottom:1.25em}.mdui-prose ol>li::marker{font-weight:400;color:rgb(var(--mdui-color-on-surface-variant))}.mdui-prose ul>li::marker{color:rgb(var(--mdui-color-on-surface-variant))}.mdui-prose ol ol,.mdui-prose ol ul,.mdui-prose ul ol,.mdui-prose ul ul{margin-top:.75em;margin-bottom:.75em}.mdui-prose fieldset,.mdui-prose img{border:none}.mdui-prose figure,.mdui-prose img,.mdui-prose video{margin-top:2em;margin-bottom:2em;max-width:100%}.mdui-prose figure>*{margin-top:0;margin-bottom:0}.mdui-prose figcaption{font-size:.875em;line-height:1.4286;margin-top:.8571em;color:rgb(var(--mdui-color-on-surface-variant))}.mdui-prose figcaption:empty::before{z-index:-1;cursor:text;content:attr(placeholder);color:rgb(var(--mdui-color-on-surface-variant))}.mdui-prose table{margin-top:2em;margin-bottom:2em;border:.0625rem solid rgb(var(--mdui-color-surface-variant));border-radius:var(--mdui-shape-corner-large)}.mdui-table{width:100%;overflow-x:auto;margin-top:2em;margin-bottom:2em;border:.0625rem solid rgb(var(--mdui-color-surface-variant));border-radius:var(--mdui-shape-corner-large)}.mdui-table table{margin-top:0;margin-bottom:0;border:none;border-radius:0}.mdui-prose table,.mdui-table table{width:100%;text-align:left;border-collapse:collapse;border-spacing:0}.mdui-prose td,.mdui-prose th,.mdui-table td,.mdui-table th{border-top:.0625rem solid rgb(var(--mdui-color-surface-variant))}.mdui-prose td:not(:first-child),.mdui-prose th:not(:first-child),.mdui-table td:not(:first-child),.mdui-table th:not(:first-child){border-left:.0625rem solid rgb(var(--mdui-color-surface-variant))}.mdui-prose td:not(:last-child),.mdui-prose th:not(:last-child),.mdui-table td:not(:last-child),.mdui-table th:not(:last-child){border-right:.0625rem solid rgb(var(--mdui-color-surface-variant))}.mdui-prose tfoot td,.mdui-prose tfoot th,.mdui-prose thead td,.mdui-prose thead th,.mdui-table tfoot td,.mdui-table tfoot th,.mdui-table thead td,.mdui-table thead th{position:relative;vertical-align:middle;padding:1.125rem 1rem;font-weight:var(--mdui-typescale-title-medium-weight);letter-spacing:var(--mdui-typescale-title-medium-tracking);line-height:var(--mdui-typescale-title-medium-line-height);color:rgb(var(--mdui-color-on-surface-variant));box-shadow:var(--mdui-elevation-level1)}.mdui-prose tbody td,.mdui-prose tbody th,.mdui-table tbody td,.mdui-table tbody th{padding:.875rem 1rem}.mdui-prose tbody th,.mdui-table tbody th{vertical-align:middle;font-weight:inherit}.mdui-prose tbody td,.mdui-table tbody td{vertical-align:baseline}.mdui-prose tbody:first-child tr:first-child td,.mdui-prose thead:first-child tr:first-child th,.mdui-table tbody:first-child tr:first-child td,.mdui-table thead:first-child tr:first-child th{border-top:0}:host{--mdui-shape-corner-none:0;--mdui-shape-corner-extra-small:0.25rem;--mdui-shape-corner-small:0.5rem;--mdui-shape-corner-medium:0.75rem;--mdui-shape-corner-large:1rem;--mdui-shape-corner-extra-large:1.75rem;--mdui-shape-corner-full:1000rem}:host{--mdui-state-layer-hover:0.08;--mdui-state-layer-focus:0.12;--mdui-state-layer-pressed:0.12;--mdui-state-layer-dragged:0.16}:host{--mdui-typescale-display-large-weight:400;--mdui-typescale-display-medium-weight:400;--mdui-typescale-display-small-weight:400;--mdui-typescale-display-large-line-height:4rem;--mdui-typescale-display-medium-line-height:3.25rem;--mdui-typescale-display-small-line-height:2.75rem;--mdui-typescale-display-large-size:3.5625rem;--mdui-typescale-display-medium-size:2.8125rem;--mdui-typescale-display-small-size:2.25rem;--mdui-typescale-display-large-tracking:0rem;--mdui-typescale-display-medium-tracking:0rem;--mdui-typescale-display-small-tracking:0rem;--mdui-typescale-headline-large-weight:400;--mdui-typescale-headline-medium-weight:400;--mdui-typescale-headline-small-weight:400;--mdui-typescale-headline-large-line-height:2.5rem;--mdui-typescale-headline-medium-line-height:2.25rem;--mdui-typescale-headline-small-line-height:2rem;--mdui-typescale-headline-large-size:2rem;--mdui-typescale-headline-medium-size:1.75rem;--mdui-typescale-headline-small-size:1.5rem;--mdui-typescale-headline-large-tracking:0rem;--mdui-typescale-headline-medium-tracking:0rem;--mdui-typescale-headline-small-tracking:0rem;--mdui-typescale-title-large-weight:400;--mdui-typescale-title-medium-weight:500;--mdui-typescale-title-small-weight:500;--mdui-typescale-title-large-line-height:1.75rem;--mdui-typescale-title-medium-line-height:1.5rem;--mdui-typescale-title-small-line-height:1.25rem;--mdui-typescale-title-large-size:1.375rem;--mdui-typescale-title-medium-size:1rem;--mdui-typescale-title-small-size:0.875rem;--mdui-typescale-title-large-tracking:0rem;--mdui-typescale-title-medium-tracking:0.009375rem;--mdui-typescale-title-small-tracking:0.00625rem;--mdui-typescale-label-large-weight:500;--mdui-typescale-label-medium-weight:500;--mdui-typescale-label-small-weight:500;--mdui-typescale-label-large-line-height:1.25rem;--mdui-typescale-label-medium-line-height:1rem;--mdui-typescale-label-small-line-height:0.375rem;--mdui-typescale-label-large-size:0.875rem;--mdui-typescale-label-medium-size:0.75rem;--mdui-typescale-label-small-size:0.6875rem;--mdui-typescale-label-large-tracking:0.00625rem;--mdui-typescale-label-medium-tracking:0.03125rem;--mdui-typescale-label-small-tracking:0.03125rem;--mdui-typescale-body-large-weight:400;--mdui-typescale-body-medium-weight:400;--mdui-typescale-body-small-weight:400;--mdui-typescale-body-large-line-height:1.5rem;--mdui-typescale-body-medium-line-height:1.25rem;--mdui-typescale-body-small-line-height:1rem;--mdui-typescale-body-large-size:1rem;--mdui-typescale-body-medium-size:0.875rem;--mdui-typescale-body-small-size:0.75rem;--mdui-typescale-body-large-tracking:0.009375rem;--mdui-typescale-body-medium-tracking:0.015625rem;--mdui-typescale-body-small-tracking:0.025rem}.mdui-lock-screen{overflow:hidden!important}`, ""]);
-// Exports
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, /* export default binding */ __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ "./src/ui/progress.css"
-(module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-/* harmony import */ var _node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./node_modules/css-loader/dist/runtime/noSourceMaps.js");
-/* harmony import */ var _node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./node_modules/css-loader/dist/runtime/api.js");
-/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__);
-// Imports
-
-
-var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
-// Module
-___CSS_LOADER_EXPORT___.push([module.id, `#nd-progress {
-  position: fixed;
-  bottom: 8%;
-  right: 3%;
-  z-index: 2147483647;
-  background-color: rgba(var(--mdui-color-surface-container, 243,237,247), 0.92);
-  padding: 16px 20px;
-  border-radius: 20px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08); /* Stronger shadow */
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(var(--mdui-color-outline-variant, 202,196,208), 0.5);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-#chapter-progress-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.nd-progress-text-container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 13px;
-  color: rgb(var(--mdui-color-on-surface-variant, 73,69,78));
-  font-weight: 500;
-}
-
-#chapter-progress-inner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.nd-progress-bar {
-  --progress: 0%;
-  width: 220px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: rgba(var(--mdui-color-on-surface, 28,27,31), 0.12);
-  overflow: hidden;
-  position: relative;
-}
-
-.nd-progress-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: var(--progress);
-  background: linear-gradient(90deg, 
-    rgb(var(--mdui-color-primary, 103,80,164)) 0%, 
-    rgb(var(--mdui-color-tertiary, 125,82,96)) 100%);
-  border-radius: 4px;
-  transition: width 0.4s cubic-bezier(0.2, 0, 0, 1);
-  box-shadow: 0 0 8px rgba(var(--mdui-color-primary, 103,80,164), 0.4);
-}
-
-#chapter-count {
-  line-height: 1;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--mdui-color-on-surface-variant, 73,69,78));
-}
-
-#chapter-percent-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: rgb(var(--mdui-color-primary, 103,80,164));
-  min-width: 2.5em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-#chapter-eta {
-  color: rgb(var(--mdui-color-primary, 103,80,164));
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  background: rgba(var(--mdui-color-primary, 103,80,164), 0.1);
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-}
-`, ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -4730,6 +5738,512 @@ globalThis.Function = new Proxy(Function, {
 
 // EXTERNAL MODULE: ./src/lib/dom.ts
 var dom = __webpack_require__("./src/lib/dom.ts");
+;// ./src/lib/adBlocker.ts
+
+function floatBuster() {
+  if (window !== window.top) {
+    return;
+  }
+  let tstart;
+  const ttl = 3e4;
+  let delay = 0;
+  const delayStep = 50;
+  const buster = () => {
+    const button = document.querySelector("#button-div");
+    if (button) {
+      getFixNearby(button).forEach((node) => node.remove());
+      tstart = Date.now();
+    }
+    const progress = document.querySelector("#nd-progress");
+    if (progress) {
+      getFixNearby(progress).forEach((node) => node.remove());
+      tstart = Date.now();
+    }
+    const setting = document.querySelector("#nd-setting");
+    if (setting) {
+      getFixNearby(setting).forEach((node) => node.remove());
+      tstart = Date.now();
+    }
+    if (Date.now() - tstart < ttl) {
+      delay = Math.min(delay + delayStep, 1e3);
+      setTimeout(buster, delay);
+    }
+  };
+  const domReady = (ev) => {
+    if (ev) {
+      document.removeEventListener(ev.type, domReady);
+    }
+    tstart = Date.now();
+    setTimeout(buster, delay);
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", domReady);
+  } else {
+    domReady();
+  }
+  function getFixNearby(elem) {
+    return Array.from(document.querySelectorAll("body *")).filter((node) => {
+      const { position, visibility, zIndex } = window.getComputedStyle(node);
+      return node !== elem && !(node.compareDocumentPosition(elem) & Node.DOCUMENT_POSITION_CONTAINS || node.compareDocumentPosition(elem) & Node.DOCUMENT_POSITION_CONTAINED_BY) && !["button-div", "nd-progress", "nd-setting"].includes(node.id) && visibility === "visible" && (position === "fixed" || parseInt(zIndex, 10) >= 1e3) && (nearTest(node, elem) || parseInt(zIndex, 10) > 10 ** 9);
+    });
+    function nearTest(node, element) {
+      if (isOverlap(getVertex(node), getVertex(element))) {
+        return true;
+      } else {
+        return isNearby(getVertex(node), getVertex(element));
+      }
+      function getVertex(ele) {
+        const { left, top, right, bottom } = ele.getBoundingClientRect();
+        return [
+          [left, top],
+          [right, top],
+          [left, bottom],
+          [right, bottom]
+        ];
+      }
+      function isOverlap(rec1, rec2) {
+        const [left1, top1] = rec1[0];
+        const [right1, bottom1] = rec1[3];
+        const [left2, top2] = rec2[0];
+        const [right2, bottom2] = rec2[3];
+        return (
+          // 矩形X坐标是否存在交集
+          !(right1 < left2 || right2 < left1) && // 矩形Y坐标是否存在交集
+          !(bottom1 < top2 || bottom2 < top1)
+        );
+      }
+      function isNearby(rec1, rec2) {
+        const docEl = document.documentElement;
+        const vw = Math.min(docEl.clientWidth, window.innerWidth);
+        const vh = Math.min(docEl.clientHeight, window.innerHeight);
+        const diagonal = Math.sqrt(vw ** 2 + vh ** 2);
+        for (const [x1, y1] of rec1) {
+          for (const [x2, y2] of rec2) {
+            const distance = Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2);
+            if (distance < diagonal * 0.1) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+    }
+  }
+}
+
+;// ./src/router/ui.ts
+
+
+const defaultObject = {
+  type: "download"
+};
+const errorObject = {
+  type: "error"
+};
+function getUI() {
+  const host = document.location.host;
+  switch (host) {
+    case "wap.ishuquge.org": {
+      return () => {
+        const id = /(\d+)\.html$/.exec(document.location.pathname)?.[1];
+        if (!id) {
+          return errorObject;
+        }
+        return {
+          type: "jump",
+          jumpFunction() {
+            document.location.href = `https://www.ishuquge.org/txt/${id}/index.html`;
+          }
+        };
+      };
+    }
+    case "m.wanben.info": {
+      return () => ({
+        type: "jump",
+        jumpFunction() {
+          document.location.host = "www.wanben.info";
+        }
+      });
+    }
+    case "www.tadu.com": {
+      return () => {
+        const re = /^\/book\/\d+\/?$/;
+        if (re.test(document.location.pathname)) {
+          return defaultObject;
+        } else {
+          return errorObject;
+        }
+      };
+    }
+    case "www.kanunu8.com": {
+      return () => {
+        if (document.body.innerHTML.includes("\u4F5C\u8005\uFF1A") || document.body.innerHTML.includes("\u4F5C\u8005:") || document.body.innerHTML.includes("\u5185\u5BB9\u7B80\u4ECB")) {
+          return defaultObject;
+        } else {
+          return errorObject;
+        }
+      };
+    }
+    case "www.ddyucshu.cc": {
+      return () => {
+        return {
+          type: "jump",
+          jumpFunction: () => {
+            document.location.href = document.location.href.replace(
+              "ddyucshu.cc",
+              "ddyveshu.cc"
+            );
+          }
+        };
+      };
+    }
+    case "www.ciyuanji.com": {
+      return () => {
+        if (document.location.pathname.startsWith("/bookDetails/info")) {
+          return {
+            type: "jump",
+            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
+              "/bookDetails/info",
+              "/bookDetails/catalog"
+            )
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "m.jjwxc.com":
+    case "m.jjwxc.net": {
+      return () => {
+        return {
+          type: "jump",
+          jumpFunction: () => {
+            const regex = /https:\/\/m\.jjwxc\.(com|net)\/book2\/(\d+)/;
+            document.location.href = document.location.href.replace(
+              regex,
+              "https://www.jjwxc.net/onebook.php?novelid=$2"
+            );
+          }
+        };
+      };
+    }
+    case "ebook.longmabook.com":
+    case "www.longmabookcn.com":
+    case "ebook.lmbooks.com":
+    case "www.lmebooks.com":
+    case "www.haitbook.com":
+    case "www.htwhbook.com":
+    case "www.myhtebook.com":
+    case "www.lovehtbooks.com":
+    case "www.myhtebooks.com":
+    case "www.myhtlmebook.com":
+    case "jp.myhtebook.com":
+    case "jp.myhtlmebook.com":
+    case "ebook.urhtbooks.com":
+    case "www.urhtbooks.com":
+    case "www.newhtbook.com":
+    case "www.lvhtebook.com":
+    case "jp.lvhtebook.com":
+    case "www.haitangbook.com":
+    case "www.htlvbooks.com": {
+      return () => {
+        const params = new URLSearchParams(document.location.search);
+        if (params.get("act") === "showinfo" && params.has("bookwritercode") && params.has("bookid")) {
+          return defaultObject;
+        }
+        return errorObject;
+      };
+    }
+    case "m.sfacg.com": {
+      return () => {
+        const bookId = /(\d+)\/?$/.exec(document.location.pathname)?.[1];
+        if (bookId) {
+          return {
+            type: "jump",
+            jumpFunction: () => document.location.href = `https://book.sfacg.com/Novel/${bookId}/MainIndex/`
+          };
+        } else {
+          return errorObject;
+        }
+      };
+    }
+    case "book.sfacg.com": {
+      return () => {
+        const jump = /^\/Novel\/\d+\/?$/.test(document.location.pathname);
+        if (jump) {
+          const bookId = /(\d+)\/?$/.exec(document.location.pathname)?.[1];
+          if (bookId) {
+            return {
+              type: "jump",
+              jumpFunction: () => document.location.href = `https://book.sfacg.com/Novel/${bookId}/MainIndex/`
+            };
+          } else {
+            return errorObject;
+          }
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "m.lvsewx.com": {
+      return () => ({
+        type: "jump",
+        jumpFunction: () => document.location.host = "www.lvsewx.com"
+      });
+    }
+    case "www.cool18.com": {
+      return () => {
+        const url = new URL(document.location.href);
+        if (url.searchParams.get("act") === "threadview" && url.searchParams.has("tid")) {
+          return defaultObject;
+        } else {
+          return errorObject;
+        }
+      };
+    }
+    case "www.fxshu.top": {
+      const style = document.createElement("style");
+      style.innerHTML = `
+          img {
+            font-size: 1em;
+          }
+        `;
+      document.head.appendChild(style);
+      return () => {
+        return defaultObject;
+      };
+    }
+    case "read.zongheng.com":
+    case "www.zongheng.com":
+    case "book.zongheng.com":
+    case "huayu.zongheng.com": {
+      const style = document.createElement("style");
+      style.innerHTML = `
+          img {
+            font-size: 1em;
+          }
+        `;
+      document.head.appendChild(style);
+      return () => {
+        if (document.location.pathname.startsWith("/book/")) {
+          return {
+            type: "jump",
+            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
+              /^\/book\//,
+              "/showchapter/"
+            )
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.17k.com": {
+      return () => {
+        if (document.location.pathname.startsWith("/book/")) {
+          return {
+            type: "jump",
+            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
+              /^\/book\//,
+              "/list/"
+            )
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.linovelib.com": {
+      return () => {
+        if (document.location.pathname.endsWith(".html")) {
+          return {
+            type: "jump",
+            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
+              /\.html$/,
+              "/catalog"
+            )
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.bilinovel.com": {
+      return () => {
+        if (document.location.pathname.endsWith("/catalog")) {
+          return {
+            type: "jump",
+            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
+              /\/catalog$/,
+              ".html"
+            )
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "masiro.me": {
+      return () => {
+        if (document.querySelector(".error-box")) {
+          return errorObject;
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.ywggzy.com":
+    case "www.yiruan.la":
+    case "www.ishuquge.org":
+    case "www.gashuw.com":
+    case "www.81book.com":
+    case "www.81zw.com":
+    case "www.fuguoduxs.com":
+    case "www.shubaowa.org":
+    case "www.aixiaxs.net":
+    case "www.banzhuer.org":
+    case "www.007zw.com":
+    case "www.wanben.info":
+    case "www.mht99.com":
+    case "www.xbiquge.tw":
+    case "www.xsbiquge.la":
+    case "www.luoqiuzw.com":
+    case "dijiuben.com":
+    case "www.biquzw.la":
+    case "www.i25zw.com":
+    case "www.tycqzw.com":
+    case "www.ranwen.la":
+    case "www.biquge5200.cc":
+    case "www.yqxsge.cc":
+    case "www.bixia3.com":
+    case "www.quanshuzhai.com":
+    case "www.ibiquge.la": {
+      return () => {
+        floatBuster();
+        return defaultObject;
+      };
+    }
+    case "new-read.readmoo.com":
+    case "next.readmoo.com": {
+      return () => ({ type: "download", isSettingSeen: false });
+    }
+    case "www.myrics.com": {
+      return () => {
+        if (document.location.pathname.endsWith("/menu")) {
+          return {
+            type: "jump",
+            jumpFunction: () => {
+              document.location.pathname = document.location.pathname.replace(
+                /\/menu$/,
+                ""
+              );
+            }
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.piaotia.com": {
+      return () => {
+        if (document.location.pathname.startsWith("/list/")) {
+          return {
+            type: "jump",
+            jumpFunction: () => {
+              const p = document.location.pathname.match(/\/list\/(\w+)\//)?.[1];
+              if (!p) {
+                return errorObject;
+              }
+              document.location.pathname = `/${p}/`;
+            }
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.soxscc.net":
+    case "www.soxscc.org":
+    case "www.soxs.cc":
+    case "www.soxscc.cc":
+    case "www.soshuwu.com": {
+      return () => {
+        if (document.location.pathname.startsWith("/book/")) {
+          return {
+            type: "jump",
+            jumpFunction: () => {
+              document.location.pathname = document.location.pathname.replace(/^\/book/, "").replace(/\.html/, "/");
+            }
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "www.wenku8.net": {
+      return () => {
+        if (document.location.pathname.startsWith("/book/")) {
+          return {
+            type: "jump",
+            jumpFunction: () => {
+              const href = document.querySelector(
+                "#content > div:nth-child(1) > div:nth-child(6) > div:nth-child(1) > span:nth-child(1) > fieldset:nth-child(1) > div:nth-child(2) > a:nth-child(1)"
+              )?.href;
+              if (href) {
+                document.location.href = href;
+              } else {
+                return errorObject;
+              }
+            }
+          };
+        } else {
+          return defaultObject;
+        }
+      };
+    }
+    case "hongxiuzhao.net": {
+      return () => {
+        if (document.querySelector(".cover")) {
+          return defaultObject;
+        } else {
+          return errorObject;
+        }
+      };
+    }
+    // www.alicesw.com 原先在这里跳过 diyquge 模板书页的 #age-gate-iframe 年龄验证浮层；
+    // 2026-11 全站改版为 Next.js 后该浮层已不存在，直接走 default 即可。
+    case "pornhulu.com":
+    case "xn--yhqvcx66l.xnxnxn7.xyz":
+    case "321dh.org": {
+      localStorage.setItem("ageVerified", "true");
+      document.getElementById("age-gate-iframe")?.remove();
+      return () => defaultObject;
+    }
+    case "www.quanzhifashi.com":
+    case "www.42zw.la":
+    case "www.boqugew.com":
+    case "www.qbtr.cc":
+    case "b.guidaye.com":
+    case "www.qimao.com": {
+      return () => {
+        document.querySelector("li.qm-tab-list-item:nth-child(2) > div")?.dispatchEvent(new MouseEvent("click"));
+        return defaultObject;
+      };
+    }
+    default: {
+      return () => {
+        return defaultObject;
+      };
+    }
+  }
+}
+
+// EXTERNAL MODULE: ./src/ui/downloadState.ts
+var downloadState = __webpack_require__("./src/ui/downloadState.ts");
+// EXTERNAL MODULE: ./src/ui/progress.ts
+var progress = __webpack_require__("./src/ui/progress.ts");
+// EXTERNAL MODULE: ./node_modules/file-saver/dist/FileSaver.min.js
+var FileSaver_min = __webpack_require__("./node_modules/file-saver/dist/FileSaver.min.js");
 ;// ./src/router/download.ts
 
 async function getRule() {
@@ -5675,532 +7189,6 @@ async function getRule() {
   }
 }
 
-;// ./src/lib/adBlocker.ts
-
-function floatBuster() {
-  if (window !== window.top) {
-    return;
-  }
-  let tstart;
-  const ttl = 3e4;
-  let delay = 0;
-  const delayStep = 50;
-  const buster = () => {
-    const button = document.querySelector("#button-div");
-    if (button) {
-      getFixNearby(button).forEach((node) => node.remove());
-      tstart = Date.now();
-    }
-    const progress = document.querySelector("#nd-progress");
-    if (progress) {
-      getFixNearby(progress).forEach((node) => node.remove());
-      tstart = Date.now();
-    }
-    const setting = document.querySelector("#nd-setting");
-    if (setting) {
-      getFixNearby(setting).forEach((node) => node.remove());
-      tstart = Date.now();
-    }
-    if (Date.now() - tstart < ttl) {
-      delay = Math.min(delay + delayStep, 1e3);
-      setTimeout(buster, delay);
-    }
-  };
-  const domReady = (ev) => {
-    if (ev) {
-      document.removeEventListener(ev.type, domReady);
-    }
-    tstart = Date.now();
-    setTimeout(buster, delay);
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", domReady);
-  } else {
-    domReady();
-  }
-  function getFixNearby(elem) {
-    return Array.from(document.querySelectorAll("body *")).filter((node) => {
-      const { position, visibility, zIndex } = window.getComputedStyle(node);
-      return node !== elem && !(node.compareDocumentPosition(elem) & Node.DOCUMENT_POSITION_CONTAINS || node.compareDocumentPosition(elem) & Node.DOCUMENT_POSITION_CONTAINED_BY) && !["button-div", "nd-progress", "nd-setting"].includes(node.id) && visibility === "visible" && (position === "fixed" || parseInt(zIndex, 10) >= 1e3) && (nearTest(node, elem) || parseInt(zIndex, 10) > 10 ** 9);
-    });
-    function nearTest(node, element) {
-      if (isOverlap(getVertex(node), getVertex(element))) {
-        return true;
-      } else {
-        return isNearby(getVertex(node), getVertex(element));
-      }
-      function getVertex(ele) {
-        const { left, top, right, bottom } = ele.getBoundingClientRect();
-        return [
-          [left, top],
-          [right, top],
-          [left, bottom],
-          [right, bottom]
-        ];
-      }
-      function isOverlap(rec1, rec2) {
-        const [left1, top1] = rec1[0];
-        const [right1, bottom1] = rec1[3];
-        const [left2, top2] = rec2[0];
-        const [right2, bottom2] = rec2[3];
-        return (
-          // 矩形X坐标是否存在交集
-          !(right1 < left2 || right2 < left1) && // 矩形Y坐标是否存在交集
-          !(bottom1 < top2 || bottom2 < top1)
-        );
-      }
-      function isNearby(rec1, rec2) {
-        const docEl = document.documentElement;
-        const vw = Math.min(docEl.clientWidth, window.innerWidth);
-        const vh = Math.min(docEl.clientHeight, window.innerHeight);
-        const diagonal = Math.sqrt(vw ** 2 + vh ** 2);
-        for (const [x1, y1] of rec1) {
-          for (const [x2, y2] of rec2) {
-            const distance = Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2);
-            if (distance < diagonal * 0.1) {
-              return true;
-            }
-          }
-        }
-        return false;
-      }
-    }
-  }
-}
-
-;// ./src/router/ui.ts
-
-
-const defaultObject = {
-  type: "download"
-};
-const errorObject = {
-  type: "error"
-};
-function getUI() {
-  const host = document.location.host;
-  switch (host) {
-    case "wap.ishuquge.org": {
-      return () => {
-        const id = /(\d+)\.html$/.exec(document.location.pathname)?.[1];
-        if (!id) {
-          return errorObject;
-        }
-        return {
-          type: "jump",
-          jumpFunction() {
-            document.location.href = `https://www.ishuquge.org/txt/${id}/index.html`;
-          }
-        };
-      };
-    }
-    case "m.wanben.info": {
-      return () => ({
-        type: "jump",
-        jumpFunction() {
-          document.location.host = "www.wanben.info";
-        }
-      });
-    }
-    case "www.tadu.com": {
-      return () => {
-        const re = /^\/book\/\d+\/?$/;
-        if (re.test(document.location.pathname)) {
-          return defaultObject;
-        } else {
-          return errorObject;
-        }
-      };
-    }
-    case "www.kanunu8.com": {
-      return () => {
-        if (document.body.innerHTML.includes("\u4F5C\u8005\uFF1A") || document.body.innerHTML.includes("\u4F5C\u8005:") || document.body.innerHTML.includes("\u5185\u5BB9\u7B80\u4ECB")) {
-          return defaultObject;
-        } else {
-          return errorObject;
-        }
-      };
-    }
-    case "www.ddyucshu.cc": {
-      return () => {
-        return {
-          type: "jump",
-          jumpFunction: () => {
-            document.location.href = document.location.href.replace(
-              "ddyucshu.cc",
-              "ddyveshu.cc"
-            );
-          }
-        };
-      };
-    }
-    case "www.ciyuanji.com": {
-      return () => {
-        if (document.location.pathname.startsWith("/bookDetails/info")) {
-          return {
-            type: "jump",
-            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
-              "/bookDetails/info",
-              "/bookDetails/catalog"
-            )
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "m.jjwxc.com":
-    case "m.jjwxc.net": {
-      return () => {
-        return {
-          type: "jump",
-          jumpFunction: () => {
-            const regex = /https:\/\/m\.jjwxc\.(com|net)\/book2\/(\d+)/;
-            document.location.href = document.location.href.replace(
-              regex,
-              "https://www.jjwxc.net/onebook.php?novelid=$2"
-            );
-          }
-        };
-      };
-    }
-    case "ebook.longmabook.com":
-    case "www.longmabookcn.com":
-    case "ebook.lmbooks.com":
-    case "www.lmebooks.com":
-    case "www.haitbook.com":
-    case "www.htwhbook.com":
-    case "www.myhtebook.com":
-    case "www.lovehtbooks.com":
-    case "www.myhtebooks.com":
-    case "www.myhtlmebook.com":
-    case "jp.myhtebook.com":
-    case "jp.myhtlmebook.com":
-    case "ebook.urhtbooks.com":
-    case "www.urhtbooks.com":
-    case "www.newhtbook.com":
-    case "www.lvhtebook.com":
-    case "jp.lvhtebook.com":
-    case "www.haitangbook.com":
-    case "www.htlvbooks.com": {
-      return () => {
-        const params = new URLSearchParams(document.location.search);
-        if (params.get("act") === "showinfo" && params.has("bookwritercode") && params.has("bookid")) {
-          return defaultObject;
-        }
-        return errorObject;
-      };
-    }
-    case "m.sfacg.com": {
-      return () => {
-        const bookId = /(\d+)\/?$/.exec(document.location.pathname)?.[1];
-        if (bookId) {
-          return {
-            type: "jump",
-            jumpFunction: () => document.location.href = `https://book.sfacg.com/Novel/${bookId}/MainIndex/`
-          };
-        } else {
-          return errorObject;
-        }
-      };
-    }
-    case "book.sfacg.com": {
-      return () => {
-        const jump = /^\/Novel\/\d+\/?$/.test(document.location.pathname);
-        if (jump) {
-          const bookId = /(\d+)\/?$/.exec(document.location.pathname)?.[1];
-          if (bookId) {
-            return {
-              type: "jump",
-              jumpFunction: () => document.location.href = `https://book.sfacg.com/Novel/${bookId}/MainIndex/`
-            };
-          } else {
-            return errorObject;
-          }
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "m.lvsewx.com": {
-      return () => ({
-        type: "jump",
-        jumpFunction: () => document.location.host = "www.lvsewx.com"
-      });
-    }
-    case "www.cool18.com": {
-      return () => {
-        const url = new URL(document.location.href);
-        if (url.searchParams.get("act") === "threadview" && url.searchParams.has("tid")) {
-          return defaultObject;
-        } else {
-          return errorObject;
-        }
-      };
-    }
-    case "www.fxshu.top": {
-      const style = document.createElement("style");
-      style.innerHTML = `
-          img {
-            font-size: 1em;
-          }
-        `;
-      document.head.appendChild(style);
-      return () => {
-        return defaultObject;
-      };
-    }
-    case "read.zongheng.com":
-    case "www.zongheng.com":
-    case "book.zongheng.com":
-    case "huayu.zongheng.com": {
-      const style = document.createElement("style");
-      style.innerHTML = `
-          img {
-            font-size: 1em;
-          }
-        `;
-      document.head.appendChild(style);
-      return () => {
-        if (document.location.pathname.startsWith("/book/")) {
-          return {
-            type: "jump",
-            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
-              /^\/book\//,
-              "/showchapter/"
-            )
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.17k.com": {
-      return () => {
-        if (document.location.pathname.startsWith("/book/")) {
-          return {
-            type: "jump",
-            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
-              /^\/book\//,
-              "/list/"
-            )
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.linovelib.com": {
-      return () => {
-        if (document.location.pathname.endsWith(".html")) {
-          return {
-            type: "jump",
-            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
-              /\.html$/,
-              "/catalog"
-            )
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.bilinovel.com": {
-      return () => {
-        if (document.location.pathname.endsWith("/catalog")) {
-          return {
-            type: "jump",
-            jumpFunction: () => document.location.pathname = document.location.pathname.replace(
-              /\/catalog$/,
-              ".html"
-            )
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "masiro.me": {
-      return () => {
-        if (document.querySelector(".error-box")) {
-          return errorObject;
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.ywggzy.com":
-    case "www.yiruan.la":
-    case "www.ishuquge.org":
-    case "www.gashuw.com":
-    case "www.81book.com":
-    case "www.81zw.com":
-    case "www.fuguoduxs.com":
-    case "www.shubaowa.org":
-    case "www.aixiaxs.net":
-    case "www.banzhuer.org":
-    case "www.007zw.com":
-    case "www.wanben.info":
-    case "www.mht99.com":
-    case "www.xbiquge.tw":
-    case "www.xsbiquge.la":
-    case "www.luoqiuzw.com":
-    case "dijiuben.com":
-    case "www.biquzw.la":
-    case "www.i25zw.com":
-    case "www.tycqzw.com":
-    case "www.ranwen.la":
-    case "www.biquge5200.cc":
-    case "www.yqxsge.cc":
-    case "www.bixia3.com":
-    case "www.quanshuzhai.com":
-    case "www.ibiquge.la": {
-      return () => {
-        floatBuster();
-        return defaultObject;
-      };
-    }
-    case "new-read.readmoo.com":
-    case "next.readmoo.com": {
-      return () => ({ type: "download", isSettingSeen: false });
-    }
-    case "www.myrics.com": {
-      return () => {
-        if (document.location.pathname.endsWith("/menu")) {
-          return {
-            type: "jump",
-            jumpFunction: () => {
-              document.location.pathname = document.location.pathname.replace(
-                /\/menu$/,
-                ""
-              );
-            }
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.piaotia.com": {
-      return () => {
-        if (document.location.pathname.startsWith("/list/")) {
-          return {
-            type: "jump",
-            jumpFunction: () => {
-              const p = document.location.pathname.match(/\/list\/(\w+)\//)?.[1];
-              if (!p) {
-                return errorObject;
-              }
-              document.location.pathname = `/${p}/`;
-            }
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.soxscc.net":
-    case "www.soxscc.org":
-    case "www.soxs.cc":
-    case "www.soxscc.cc":
-    case "www.soshuwu.com": {
-      return () => {
-        if (document.location.pathname.startsWith("/book/")) {
-          return {
-            type: "jump",
-            jumpFunction: () => {
-              document.location.pathname = document.location.pathname.replace(/^\/book/, "").replace(/\.html/, "/");
-            }
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "www.wenku8.net": {
-      return () => {
-        if (document.location.pathname.startsWith("/book/")) {
-          return {
-            type: "jump",
-            jumpFunction: () => {
-              const href = document.querySelector(
-                "#content > div:nth-child(1) > div:nth-child(6) > div:nth-child(1) > span:nth-child(1) > fieldset:nth-child(1) > div:nth-child(2) > a:nth-child(1)"
-              )?.href;
-              if (href) {
-                document.location.href = href;
-              } else {
-                return errorObject;
-              }
-            }
-          };
-        } else {
-          return defaultObject;
-        }
-      };
-    }
-    case "hongxiuzhao.net": {
-      return () => {
-        if (document.querySelector(".cover")) {
-          return defaultObject;
-        } else {
-          return errorObject;
-        }
-      };
-    }
-    // www.alicesw.com 原先在这里跳过 diyquge 模板书页的 #age-gate-iframe 年龄验证浮层；
-    // 2026-11 全站改版为 Next.js 后该浮层已不存在，直接走 default 即可。
-    case "pornhulu.com":
-    case "xn--yhqvcx66l.xnxnxn7.xyz":
-    case "321dh.org": {
-      localStorage.setItem("ageVerified", "true");
-      document.getElementById("age-gate-iframe")?.remove();
-      return () => defaultObject;
-    }
-    case "www.quanzhifashi.com":
-    case "www.42zw.la":
-    case "www.boqugew.com":
-    case "www.qbtr.cc":
-    case "b.guidaye.com":
-    case "www.qimao.com": {
-      return () => {
-        document.querySelector("li.qm-tab-list-item:nth-child(2) > div")?.dispatchEvent(new MouseEvent("click"));
-        return defaultObject;
-      };
-    }
-    default: {
-      return () => {
-        return defaultObject;
-      };
-    }
-  }
-}
-
-;// ./src/ui/button.html
-// Module
-var code = `<div id="button-div" class="button-div">
-  <div v-if="uiObj.type !== 'error'">
-    <div v-if="uiObj.type === 'jump'" class="jump">
-      <button class="nd-fab" v-on:click="jumpButtonClick">
-        <img v-bind:src="imgJump" alt="jump">
-      </button>
-    </div>
-    <div v-if="uiObj.type === 'download'" class="download">
-      <button class="nd-fab" v-on:click="startButtonClick">
-        <img v-bind:src="imgStart" alt="start">
-      </button>
-      <button v-if="isSettingSeen" class="nd-fab nd-fab-small" v-on:click="settingButtonClick" title="设置">
-        <img v-bind:src="imgSetting" alt="setting">
-      </button>
-    </div>
-  </div>
-</div>
-`;
-// Exports
-/* harmony default export */ const ui_button = (code);
-// EXTERNAL MODULE: ./src/ui/button.less
-var src_ui_button = __webpack_require__("./src/ui/button.less");
-// EXTERNAL MODULE: ./node_modules/file-saver/dist/FileSaver.min.js
-var FileSaver_min = __webpack_require__("./node_modules/file-saver/dist/FileSaver.min.js");
 ;// ./src/debug.ts
 
 
@@ -6227,182 +7215,59 @@ async function debug() {
   return;
 }
 
-// EXTERNAL MODULE: ./src/main/main.ts
-var main = __webpack_require__("./src/main/main.ts");
+// EXTERNAL MODULE: ./src/log.ts
+var log = __webpack_require__("./src/log.ts");
 // EXTERNAL MODULE: ./src/save/misc.ts
 var save_misc = __webpack_require__("./src/save/misc.ts");
-;// ./src/ui/ChapterList.html
-// Module
-var ChapterList_code = `<div>
-  <div v-if="loading">
-    <div class="chapter-list-loading">
-      <h2 v-if="failed" style="color: rgb(var(--mdui-color-error, 179,38,30));">加载章节失败！</h2>
-      <div v-else style="display:flex;flex-direction:column;align-items:center;gap:16px;">
-        <div class="nd-spinner"></div>
-        <h2>正在载入章节列表中，请耐心等待……</h2>
-      </div>
-    </div>
-  </div>
-  <div v-else class="chapter-list" style="display: block;position: relative;">
-    <div v-for="sectionObj in sectionsObj" v-show="isSectionSeen(sectionObj)" v-bind:key="sectionObj.sectionNumber" class="section">
-      <h3 v-if="sectionObj.sectionName" class="section-label">
-        {{ sectionObj.sectionName }}
-      </h3>
-      <div v-for="chapter in sectionObj.chpaters" v-show="isChapterSeen(chapter)" v-bind:key="chapter.chapterNumber" class="chapter" v-bind:class="{
-              good: this.filter(chapter),
-              bad: !this.filter(chapter),
-              warning: this.warningFilter(chapter)
-            }" v-bind:title="chapter.chapterNumber">
-        <a rel="noopener noreferrer" target="_blank" v-bind:class="{
-                disabled: this.isChapterDisabled(chapter),
-              }" v-bind:href="chapter.chapterUrl">{{ chapter.chapterName }}</a>
-      </div>
-    </div>
-  </div>
-</div>
-`;
-// Exports
-/* harmony default export */ const ChapterList = (ChapterList_code);
-// EXTERNAL MODULE: ./src/ui/ChapterList.less
-var ui_ChapterList = __webpack_require__("./src/ui/ChapterList.less");
-;// ./src/ui/ChapterList.ts
+;// ./src/ui/bookData.ts
 
 
 
-
-
-
-
-
-
-
-async function getSections() {
-  if (window._sections && window._url === document.location.href) {
-    return window._sections;
-  } else {
-    const rule = await getRule();
-    const book = await rule.bookParse();
-    window._book = book;
-    window._url = document.location.href;
-    if (unsafeWindow.saveOptions?.chapterSort) {
-      window._sections = (0,save_misc/* getSectionsObj */.e)(
-        book.chapters,
-        unsafeWindow.saveOptions?.chapterSort
-      );
-    } else {
-      window._sections = (0,save_misc/* getSectionsObj */.e)(book.chapters);
-    }
-    return window._sections;
+const inFlightBooks = /* @__PURE__ */ new Map();
+const sectionCache = /* @__PURE__ */ new WeakMap();
+function getBookData(ruleLoader = getRule, url = document.location.href) {
+  const gmWindow = window;
+  if (gmWindow._book && gmWindow._url === url) {
+    return Promise.resolve(gmWindow._book);
   }
+  const existing = inFlightBooks.get(url);
+  if (existing) {
+    return existing;
+  }
+  const promise = Promise.resolve().then(ruleLoader).then((rule) => rule.bookParse()).then((book) => {
+    sectionCache.delete(book);
+    gmWindow._sections = void 0;
+    gmWindow._book = book;
+    gmWindow._url = url;
+    return book;
+  }).finally(() => {
+    if (inFlightBooks.get(url) === promise) {
+      inFlightBooks.delete(url);
+    }
+  });
+  inFlightBooks.set(url, promise);
+  return promise;
 }
-const style = (0,dom/* createStyle */._r)(ui_ChapterList/* default */.A);
-/* harmony default export */ const src_ui_ChapterList = ((0,external_Vue_.defineComponent)({
-  name: "ChapterList",
-  setup() {
-    const sectionsObj = (0,external_Vue_.reactive)([]);
-    const loading = (0,external_Vue_.ref)(true);
-    const failed = (0,external_Vue_.ref)(false);
-    (0,external_Vue_.onMounted)(async () => {
-      if (sectionsObj.length === 0) {
-        try {
-          const _sectionsObj = await getSections();
-          Object.assign(sectionsObj, _sectionsObj);
-          loading.value = false;
-        } catch (error) {
-          loglevel_default().error(error);
-          failed.value = true;
-        }
-      }
-    });
-    const filterSetting = (0,external_Vue_.inject)(
-      "filterSetting"
-    );
-    const filter = (chapter) => {
-      if (chapter.status === main/* Status */.nW.aborted) {
-        return false;
-      }
-      if (filterSetting.value) {
-        const filterFunction = getFilterFunction(
-          filterSetting.value.arg,
-          filterSetting.value.functionBody
-        );
-        if (typeof filterFunction === "function") {
-          return filterFunction(chapter);
-        }
-      }
-      return true;
-    };
-    const warningFilter = (chapter) => {
-      return chapter.isVIP && chapter.isPaid !== true;
-    };
-    const isChapterDisabled = (chapter) => {
-      return !chapter?.chapterUrl;
-    };
-    const isChapterSeen = (chapter) => {
-      return !(filterSetting.value.hiddenBad && !filter(chapter));
-    };
-    const isSectionSeen = (sectionObj) => {
-      const chapters = sectionObj.chpaters;
-      return chapters.some((chapter) => isChapterSeen(chapter));
-    };
-    return {
-      sectionsObj,
-      loading,
-      failed,
-      filter,
-      warningFilter,
-      isChapterDisabled,
-      isChapterSeen,
-      isSectionSeen
-    };
-  },
-  template: ChapterList
-}));
+async function getSectionData(ruleLoader = getRule, url = document.location.href) {
+  const gmWindow = window;
+  const book = await getBookData(ruleLoader, url);
+  const chapterSort = unsafeWindow.saveOptions?.chapterSort;
+  const cached = sectionCache.get(book);
+  if (cached && cached.url === url && cached.chapterSort === chapterSort) {
+    gmWindow._sections = cached.sections;
+    gmWindow._url = url;
+    return cached.sections;
+  }
+  const sections = chapterSort ? (0,save_misc/* getSectionsObj */.e)(book.chapters, chapterSort) : (0,save_misc/* getSectionsObj */.e)(book.chapters);
+  sectionCache.set(book, { url, chapterSort, sections });
+  gmWindow._sections = sections;
+  gmWindow._url = url;
+  return sections;
+}
 
-// EXTERNAL MODULE: ./src/ui/FilterTab.css
-var FilterTab = __webpack_require__("./src/ui/FilterTab.css");
-;// ./src/ui/FilterTab.html
-// Module
-var FilterTab_code = `<div>
-  <div class="setting-section filter-setting">
-    <div v-if="filterType !== 'null'" class="filter-input">
-      <mdui-text-field :value="arg" @input="arg = \$event.target.value" label="请输入过滤的条件" variant="outlined" style="width: 100%;"></mdui-text-field>
-    </div>
-    
-    <div class="filter-setter">
-<div class="setting-item">
-        <span class="setting-label">当前过滤方法：</span>
-        <mdui-select :value="filterType" @change="filterType = \$event.target.value" variant="outlined">
-          <mdui-menu-item v-for="filterOption in filterOptionList" v-bind:value="filterOption[0]">{{ filterOption[1]["abbreviation"] }}</mdui-menu-item>
-        </mdui-select>
-      </div>
-
-      <div class="setting-switches" style="margin-top: 12px;">
-        <div class="setting-item" @click="hiddenBad = !hiddenBad">
-          <span class="setting-label">只显示符合条件章节</span>
-          <mdui-switch :checked="hiddenBad" @change="hiddenBad = \$event.target.checked" @click.stop></mdui-switch>
-        </div>
-      </div>
-
-      <div class="filter-description" v-html="filterDescription" style="margin-top: 16px;"></div>
-      <div v-if="false">
-        <span class="good"></span>
-        <span class="warning"></span>
-        <span class="bad"></span>
-      </div>
-    </div>
-  </div>
-  <chapter-list>
-</div>
-`;
-// Exports
-/* harmony default export */ const ui_FilterTab = (FilterTab_code);
-;// ./src/ui/FilterTab.ts
-
-
-
-
-
+// EXTERNAL MODULE: ./src/main/main.ts
+var main = __webpack_require__("./src/main/main.ts");
+;// ./src/ui/chapterFilter.ts
 
 const filterOptionDict = {
   null: {
@@ -6412,7 +7277,6 @@ const filterOptionDict = {
     description: "<p>\u4E0D\u5E94\u7528\u4EFB\u4F55\u8FC7\u6EE4\u5668\uFF08\u9ED8\u8BA4\uFF09</p>",
     abbreviation: "\u65E0"
   },
-  // 基于章节序号过滤
   number: {
     raw: (arg) => {
       function characterCheck() {
@@ -6420,53 +7284,27 @@ const filterOptionDict = {
       }
       function match(s, n) {
         switch (true) {
-          // 13
           case /^\d+$/.test(s): {
-            const _m = s.match(/^(\d+)$/);
-            if (_m?.length === 2) {
-              const m = parseInt(_m[1]);
-              if (m === n) {
-                return true;
-              }
+            const m = /^\d+$/.exec(s);
+            if (m) {
+              return parseInt(m[0], 10) === n;
             }
             return false;
           }
-          // 1-5
           case /^\d+-\d+$/.test(s): {
-            const _m = s.match(/^(\d+)-(\d+)$/);
-            if (_m?.length === 3) {
-              const m = _m.map((_s) => Number(_s));
-              if (n >= m[1] && n <= m[2]) {
-                return true;
-              }
-            }
-            return false;
+            const m = s.split("-").map(Number);
+            return n >= m[0] && n <= m[1];
           }
-          // 2-
           case /^\d+-$/.test(s): {
-            const _m = s.match(/^(\d+)-$/);
-            if (_m?.length === 2) {
-              const m = parseInt(_m[1]);
-              if (n >= m) {
-                return true;
-              }
-            }
-            return false;
+            const m = /^(\d+)-$/.exec(s);
+            return m ? n >= Number(m[1]) : false;
           }
-          // -89
           case /^-\d+$/.test(s): {
-            const _m = s.match(/^-(\d+)$/);
-            if (_m?.length === 2) {
-              const m = parseInt(_m[1]);
-              if (n <= m) {
-                return true;
-              }
-            }
-            return false;
+            const m = /^-(\d+)$/.exec(s);
+            return m ? n <= Number(m[1]) : false;
           }
-          default: {
+          default:
             return false;
-          }
         }
       }
       if (!characterCheck()) {
@@ -6475,13 +7313,12 @@ const filterOptionDict = {
       return (chapter) => {
         const n = chapter.chapterNumber;
         const ss = arg.split(/[,，]/).map((s) => s.replace(/\s/g, "").trim());
-        return ss.map((s) => match(s, n)).some((b) => b);
+        return ss.some((s) => match(s, n));
       };
     },
-    description: "<p>\u57FA\u4E8E\u7AE0\u8282\u5E8F\u53F7\u8FC7\u6EE4\uFF0C\u7AE0\u8282\u5E8F\u53F7\u53EF\u901A\u8FC7\u7AE0\u8282\u6807\u9898\u60AC\u505C\u67E5\u770B\u3002</p><p>\u652F\u6301\u4EE5\u4E0B\u683C\u5F0F\uFF1A13, 1-5, 2-, -89\u3002\u53EF\u901A\u8FC7\u5206\u53F7\uFF08,\uFF09\u4F7F\u7528\u591A\u4E2A\u8868\u8FBE\u5F0F\u3002</p>",
+    description: "<p>\u57FA\u4E8E\u7AE0\u8282\u5E8F\u53F7\u8FC7\u6EE4\uFF0C\u7AE0\u8282\u5E8F\u53F7\u53EF\u901A\u8FC7\u7AE0\u8282\u6807\u9898\u60AC\u505C\u67E5\u770B\u3002</p><p>\u652F\u6301\u4EE5\u4E0B\u683C\u5F0F\uFF1A13, 1-5, 2-, -89\u3002\u53EF\u901A\u8FC7\u9017\u53F7\uFF08,\uFF09\u4F7F\u7528\u591A\u4E2A\u8868\u8FBE\u5F0F\u3002</p>",
     abbreviation: "\u7AE0\u8282\u5E8F\u53F7"
   },
-  // 包含有相应名称章节
   baseOnString: {
     raw: (arg) => {
       return (chapter) => {
@@ -6500,16 +7337,310 @@ function getFilterFunction(arg, functionBody) {
   const filterFunction = filterFunctionFactor(arg);
   if (typeof filterFunction === "function") {
     return filterFunction;
-  } else {
-    return void 0;
   }
+  return void 0;
 }
+
+;// ./src/ui/chapterStatus.ts
+
+
+
+function chapterMatchesFilter(chapter, filterSetting) {
+  if (chapter.status === main/* Status */.nW.aborted) {
+    return false;
+  }
+  if (filterSetting) {
+    const builtInFilter = filterOptionDict[filterSetting.filterType];
+    const filterFunction = builtInFilter ? builtInFilter.raw(filterSetting.arg) : getFilterFunction(filterSetting.arg, filterSetting.functionBody);
+    if (typeof filterFunction === "function") {
+      return filterFunction(chapter);
+    }
+  }
+  return true;
+}
+function syncChapterFilter(target, filterSetting) {
+  if (!filterSetting || filterSetting.filterType === "null") {
+    target.chapterFilter = void 0;
+    return;
+  }
+  const snapshot = { ...filterSetting };
+  target.chapterFilter = (chapter) => chapterMatchesFilter(chapter, snapshot);
+}
+function isChapterDisabled(chapter) {
+  return !chapter.chapterUrl;
+}
+function getChapterStatus(chapter, filterSetting) {
+  if (!chapterMatchesFilter(chapter, filterSetting)) {
+    return "bad";
+  }
+  if (chapter.isVIP && chapter.isPaid !== true) {
+    return "warning";
+  }
+  return "good";
+}
+function getChapterStatusCounts(chapters, filterSetting) {
+  const counts = {
+    total: chapters.length,
+    good: 0,
+    warning: 0,
+    bad: 0,
+    downloadable: 0
+  };
+  for (const chapter of chapters) {
+    const status = getChapterStatus(chapter, filterSetting);
+    counts[status] += 1;
+    if (status !== "bad") {
+      counts.downloadable += 1;
+    }
+  }
+  return counts;
+}
+function getChapterStatusLabel(status) {
+  if (status === "warning") {
+    return "\u9700\u6CE8\u610F";
+  }
+  if (status === "bad") {
+    return "\u5DF2\u6392\u9664";
+  }
+  return "\u53EF\u4E0B\u8F7D";
+}
+
+;// ./src/ui/ChapterList.html
+// Module
+var code = `<div class="nd-chapter-list-root">
+  <div v-if="loading" class="nd-chapter-loading">
+    <span class="nd-spinner" aria-hidden="true"></span>
+    <h3>正在载入章节列表</h3>
+    <p>正在读取目录与章节状态，请稍候。</p>
+  </div>
+  <div v-else-if="failed" class="nd-chapter-loading nd-chapter-failed">
+    <svg class="nd-icon nd-state-icon"><use href="#nd-i-warning"/></svg>
+    <h3>章节列表加载失败</h3>
+    <p>请检查网络与页面登录状态，或查看“诊断”日志。</p>
+    <button type="button" class="nd-btn nd-btn-tonal" @click="loadSections">
+      重新加载
+    </button>
+  </div>
+  <div v-else class="nd-chapter-overview">
+    <div class="nd-chapter-summary">
+      <strong>章节状态总览</strong>
+      <div class="nd-chapter-view-switch" role="group" aria-label="章节显示方式">
+        <button type="button" :aria-pressed="layout === 'matrix'" @click="setLayout('matrix')">
+          状态矩阵
+        </button>
+        <button type="button" :aria-pressed="layout === 'list'" @click="setLayout('list')">
+          列表
+        </button>
+      </div>
+    </div>
+    <div class="nd-status-strip" role="group" aria-label="按章节状态筛选">
+      <button v-for="option in statusOptions" :key="option.key" type="button" class="nd-status-count" :class="option.className" :aria-pressed="statusFilter === option.key" @click="setStatusFilter(option.key)">
+        <strong>{{ option.count }}</strong><span>{{ option.label }}</span>
+      </button>
+    </div>
+    <p class="nd-status-filter-help">
+      绿色可下载，黄色需注意，红色已排除。点按统计色块可筛选；被隐藏的排除章节也可通过“已排除”查看。
+    </p>
+    <p v-if="visibleChapterCount === 0" class="nd-chapter-empty">
+      当前筛选条件下没有章节，请调整筛选方式。
+    </p>
+    <div class="nd-chapter-groups" :data-layout="layout">
+      <section v-for="sectionObj in sectionsObj" v-show="isSectionSeen(sectionObj)" :key="sectionObj.sectionNumber ?? 'single-volume'" class="nd-volume-group">
+        <h3 v-if="sectionObj.sectionName" class="nd-volume-label">
+          {{ sectionObj.sectionName }}
+        </h3>
+        <div class="nd-chapter-items">
+          <a v-for="chapter in sectionObj.chpaters" v-show="isChapterSeen(chapter)" :key="chapter.chapterNumber" class="nd-chapter-item" :class="\`is-\${status(chapter)}\`" :href="isChapterDisabled(chapter) ? undefined : chapter.chapterUrl" :target="isChapterDisabled(chapter) ? undefined : '_blank'" rel="noopener noreferrer" :title="chapterTitle(chapter)" :aria-label="chapterAriaLabel(chapter)" :aria-disabled="isChapterDisabled(chapter)" @click="onChapterClick(\$event, chapter)">
+            <span class="nd-chapter-number">{{ chapterNumber(chapter) }}</span>
+            <span class="nd-chapter-name">{{ chapterName(chapter) }}</span>
+            <span class="nd-chapter-state"><svg class="nd-icon" aria-hidden="true">
+                <use :href="statusIcon(chapter)"/></svg><span>{{ statusLabel(chapter) }}</span></span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+`;
+// Exports
+/* harmony default export */ const ChapterList = (code);
+// EXTERNAL MODULE: ./src/ui/ChapterList.less
+var ui_ChapterList = __webpack_require__("./src/ui/ChapterList.less");
+;// ./src/ui/ChapterList.ts
+
+
+
+
+
+
+
+
+const style = (0,dom/* createStyle */._r)(ui_ChapterList/* default */.A);
+/* harmony default export */ const src_ui_ChapterList = ((0,external_Vue_.defineComponent)({
+  name: "ChapterList",
+  setup() {
+    const sectionsObj = (0,external_Vue_.shallowRef)([]);
+    const loading = (0,external_Vue_.ref)(true);
+    const failed = (0,external_Vue_.ref)(false);
+    const storedLayout = GM_getValue("chapterLayout", "matrix");
+    const layout = (0,external_Vue_.ref)(
+      storedLayout === "list" ? "list" : "matrix"
+    );
+    const statusFilter = (0,external_Vue_.ref)("all");
+    const filterSetting = (0,external_Vue_.inject)("filterSetting");
+    async function loadSections() {
+      loading.value = true;
+      failed.value = false;
+      try {
+        const sections = await getSectionData();
+        sectionsObj.value = sections;
+      } catch (error) {
+        loglevel_default().error("[ChapterList]\u7AE0\u8282\u5217\u8868\u52A0\u8F7D\u5931\u8D25", error);
+        failed.value = true;
+      } finally {
+        loading.value = false;
+      }
+    }
+    ;(0,external_Vue_.onMounted)(loadSections);
+    const allChapters = (0,external_Vue_.computed)(
+      () => sectionsObj.value.flatMap((section) => section.chpaters)
+    );
+    const counts = (0,external_Vue_.computed)(
+      () => getChapterStatusCounts(allChapters.value, filterSetting.value)
+    );
+    const statusOptions = (0,external_Vue_.computed)(() => [
+      {
+        key: "all",
+        label: "\u5168\u90E8\u7AE0\u8282",
+        count: counts.value.total,
+        className: ""
+      },
+      {
+        key: "good",
+        label: "\u6B63\u5E38",
+        count: counts.value.good,
+        className: "is-good"
+      },
+      {
+        key: "warning",
+        label: "\u9700\u6CE8\u610F",
+        count: counts.value.warning,
+        className: "is-warning"
+      },
+      {
+        key: "bad",
+        label: "\u5DF2\u6392\u9664",
+        count: counts.value.bad,
+        className: "is-bad"
+      }
+    ]);
+    const filter = (chapter) => chapterMatchesFilter(chapter, filterSetting.value);
+    const status = (chapter) => getChapterStatus(chapter, filterSetting.value);
+    const isChapterSeen = (chapter) => {
+      if (statusFilter.value !== "all") {
+        return status(chapter) === statusFilter.value;
+      }
+      return !(filterSetting.value?.hiddenBad && !filter(chapter));
+    };
+    const isSectionSeen = (section) => section.chpaters.some((chapter) => isChapterSeen(chapter));
+    const visibleChapterCount = (0,external_Vue_.computed)(
+      () => allChapters.value.filter((chapter) => isChapterSeen(chapter)).length
+    );
+    const statusIcon = (chapter) => {
+      const chapterStatus = status(chapter);
+      if (chapterStatus === "bad") {
+        return "#nd-i-lock";
+      }
+      if (chapterStatus === "warning") {
+        return "#nd-i-warning";
+      }
+      return "#nd-i-check-circle";
+    };
+    const statusLabel = (chapter) => getChapterStatusLabel(status(chapter));
+    const chapterName = (chapter) => chapter.chapterName || `\u7B2C ${chapter.chapterNumber} \u7AE0`;
+    const chapterTitle = (chapter) => `\u7AE0\u8282\u5E8F\u53F7\uFF1A${chapter.chapterNumber}${chapter.errorMessage ? `\uFF1B${chapter.errorMessage}` : ""}`;
+    const chapterAriaLabel = (chapter) => `${chapterName(chapter)}\uFF0C${statusLabel(chapter)}${isChapterDisabled(chapter) ? "\uFF0C\u65E0\u7AE0\u8282\u94FE\u63A5" : ""}`;
+    const chapterNumber = (chapter) => String(chapter.chapterNumber).padStart(3, "0");
+    function setLayout(value) {
+      layout.value = value;
+      GM_setValue("chapterLayout", value);
+    }
+    function setStatusFilter(value) {
+      statusFilter.value = value;
+    }
+    function onChapterClick(event, chapter) {
+      if (isChapterDisabled(chapter)) {
+        event.preventDefault();
+      }
+    }
+    return {
+      sectionsObj,
+      loading,
+      failed,
+      layout,
+      statusFilter,
+      counts,
+      statusOptions,
+      visibleChapterCount,
+      isChapterSeen,
+      isSectionSeen,
+      isChapterDisabled: isChapterDisabled,
+      status,
+      statusIcon,
+      statusLabel,
+      chapterName,
+      chapterTitle,
+      chapterAriaLabel,
+      chapterNumber,
+      setLayout,
+      setStatusFilter,
+      onChapterClick,
+      loadSections
+    };
+  },
+  template: ChapterList
+}));
+
+// EXTERNAL MODULE: ./src/ui/FilterTab.css
+var FilterTab = __webpack_require__("./src/ui/FilterTab.css");
+;// ./src/ui/FilterTab.html
+// Module
+var FilterTab_code = `<div class="nd-filter-setting">
+  <div class="nd-section-heading">
+    <h3 class="nd-section-title">筛选章节</h3>
+    <span class="nd-section-value">筛选只影响本次保存范围</span>
+  </div>
+  <div class="nd-filter-grid">
+    <mdui-select :value="filterType" @change="filterType = \$event.target.value" variant="outlined" label="筛选方式">
+      <mdui-menu-item v-for="filterOption in filterOptionList" :key="filterOption[0]" :value="filterOption[0]">{{ filterOption[1]["abbreviation"] }}</mdui-menu-item>
+    </mdui-select>
+    <mdui-text-field v-if="filterType !== 'null'" :value="arg" @input="arg = \$event.target.value" label="筛选条件" variant="outlined"></mdui-text-field>
+  </div>
+  <div class="nd-filter-description" v-html="filterDescription"></div>
+  <div class="nd-setting-item" @click="hiddenBad = !hiddenBad">
+    <span class="nd-setting-copy"><strong>只显示符合条件的章节</strong><small>需要查看全部状态色时，请关闭此项</small></span>
+    <mdui-switch :checked="hiddenBad" @change="hiddenBad = \$event.target.checked" @click.stop></mdui-switch>
+  </div>
+  <chapter-list>
+</div>
+`;
+// Exports
+/* harmony default export */ const ui_FilterTab = (FilterTab_code);
+;// ./src/ui/FilterTab.ts
+
+
+
+
+
+
+
+
 /* harmony default export */ const src_ui_FilterTab = ((0,external_Vue_.defineComponent)({
   components: { "chapter-list": src_ui_ChapterList },
   emits: ["filterupdate"],
   setup(props, { emit }) {
     const arg = (0,external_Vue_.ref)("");
-    const hiddenBad = (0,external_Vue_.ref)(true);
+    const hiddenBad = (0,external_Vue_.ref)(false);
     const filterType = (0,external_Vue_.ref)("null");
     const filterOptionList = Object.entries(filterOptionDict);
     const functionBody = (0,external_Vue_.computed)(
@@ -6530,17 +7661,15 @@ function getFilterFunction(arg, functionBody) {
       () => {
         emit("filterupdate", filterSetting.value);
       },
-      {
-        deep: true
-      }
+      { deep: true }
     );
     const getFilterSetting = (0,external_Vue_.inject)("getFilterSetting");
     (0,external_Vue_.onMounted)(() => {
-      const faterFilterSetting = getFilterSetting();
-      if (faterFilterSetting) {
-        arg.value = faterFilterSetting.arg;
-        hiddenBad.value = faterFilterSetting.hiddenBad;
-        filterType.value = faterFilterSetting.filterType;
+      const previousSetting = getFilterSetting?.();
+      if (previousSetting) {
+        arg.value = previousSetting.arg;
+        hiddenBad.value = previousSetting.hiddenBad;
+        filterType.value = previousSetting.filterType;
       }
     });
     return {
@@ -6548,6 +7677,7 @@ function getFilterFunction(arg, functionBody) {
       hiddenBad,
       filterType,
       filterOptionList,
+      functionBody,
       filterDescription
     };
   },
@@ -6555,8 +7685,6 @@ function getFilterFunction(arg, functionBody) {
 }));
 const FilterTab_style = (0,dom/* createStyle */._r)(FilterTab/* default */.A);
 
-// EXTERNAL MODULE: ./src/log.ts
-var log = __webpack_require__("./src/log.ts");
 ;// ./src/ui/LogUI.ts
 
 
@@ -6587,85 +7715,6 @@ var log = __webpack_require__("./src/log.ts");
     </div>`
 }));
 
-;// ./src/ui/setting.html
-// Module
-var setting_code = `<div>
-  <mdui-dialog v-bind:open="openStatus === 'true'" headline="设置" close-on-esc v-on:closed="onSettingClosed(\$event)" class="nd-setting-dialog">
-    <div id="nd-setting" class="nd-setting">
-      <mdui-tabs v-bind:value="setting.currentTab" v-on:change="onTabChange" variant="secondary" full-width>
-        <mdui-tab value="tab-1">基本设置</mdui-tab>
-        <mdui-tab value="tab-2">自定义筛选条件</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-3">抓取测试</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-4">日志</mdui-tab>
-
-        <mdui-tab-panel id="nd-setting-tab-1" slot="panel" value="tab-1" class="tab-panel">
-          <div class="setting-section">
-            <div class="setting-switches">
-              <div class="setting-item" @click="setting.enableDebug = !setting.enableDebug">
-                <span class="setting-label">启用调试模式（输出更详细日志）</span>
-                <mdui-switch :checked="setting.enableDebug" @change="setting.enableDebug = \$event.target.checked" @click.stop></mdui-switch>
-              </div>
-              <div class="setting-item" @click="setting.TxtDownload = !setting.TxtDownload">
-                <span class="setting-label">下载 Txt 文件</span>
-                <mdui-switch :checked="setting.TxtDownload" @change="setting.TxtDownload = \$event.target.checked" @click.stop></mdui-switch>
-              </div>
-              <div class="setting-item" @click="setting.EpubDownload = !setting.EpubDownload">
-                <span class="setting-label">下载 Epub 文件</span>
-                <mdui-switch :checked="setting.EpubDownload" @change="setting.EpubDownload = \$event.target.checked" @click.stop></mdui-switch>
-              </div>
-              <div class="setting-item" @click="setting.enableTestPage = !setting.enableTestPage">
-                <span class="setting-label">启用测试视图</span>
-                <mdui-switch :checked="setting.enableTestPage" @change="setting.enableTestPage = \$event.target.checked" @click.stop></mdui-switch>
-              </div>
-
-          <mdui-divider></mdui-divider>
-
-          <div class="setting-section">
-            <h3 class="section-title">自定义下载参数</h3>
-            <div class="setting-item" @click="setting.customDownload = !setting.customDownload">
-              <span class="setting-label">启用自定义下载设置</span>
-              <mdui-switch :checked="setting.customDownload" @change="setting.customDownload = \$event.target.checked" @click.stop></mdui-switch>
-            </div>
-            <div class="setting-grid" v-show="setting.customDownload">
-              <mdui-text-field :value="setting.concurrencyLimit" @input="setting.concurrencyLimit = Number(\$event.target.value)" label="并行下载线程数" type="number" variant="outlined"></mdui-text-field>
-              <mdui-text-field :value="setting.sleepTime" @input="setting.sleepTime = Number(\$event.target.value)" label="下载间隔 (ms)" type="number" variant="outlined"></mdui-text-field>
-              <mdui-text-field :value="setting.maxSleepTime" @input="setting.maxSleepTime = Number(\$event.target.value)" variant="outlined" class="full-width-field"></mdui-text-field>
-            </div>
-          </div>
-
-          <mdui-divider></mdui-divider>
-
-          <div class="setting-section">
-            <h3 class="section-title">自定义保存参数</h3>
-            <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = \$event.target.value">
-              <mdui-radio v-for="item of saveOptions" v-bind:key="item.key" v-bind:value="item.key">{{ item.value }}</mdui-radio>
-            </mdui-radio-group>
-          </div>
-        </div></div></mdui-tab-panel>
-
-        <mdui-tab-panel slot="panel" value="tab-2" class="tab-panel">
-          <filter-tab v-on:filterupdate="saveFilter">
-        </mdui-tab-panel>
-
-        <mdui-tab-panel v-if="setting.enableTestPage" slot="panel" value="tab-3" class="tab-panel">
-          <test-ui></test-ui>
-        </mdui-tab-panel>
-
-        <mdui-tab-panel v-if="setting.enableTestPage" slot="panel" value="tab-4" class="tab-panel">
-          <log-ui></log-ui>
-        </mdui-tab-panel>
-      </mdui-tabs>
-    </div>
-
-    <mdui-button slot="action" variant="text" v-on:click="closeSetting">取消</mdui-button>
-    <mdui-button slot="action" variant="tonal" v-on:click="closeAndSaveSetting">保存</mdui-button>
-  </mdui-dialog>
-</div>
-`;
-// Exports
-/* harmony default export */ const setting = (setting_code);
-// EXTERNAL MODULE: ./src/ui/setting.less
-var ui_setting = __webpack_require__("./src/ui/setting.less");
 // EXTERNAL MODULE: ./src/lib/attachments.ts + 5 modules
 var attachments = __webpack_require__("./src/lib/attachments.ts");
 ;// ./src/ui/TestUI.html
@@ -6733,18 +7782,14 @@ var ui_TestUI = __webpack_require__("./src/ui/TestUI.less");
 
 
 
+
 /* harmony default export */ const src_ui_TestUI = ((0,external_Vue_.defineComponent)({
   name: "TestUI",
   setup() {
     const book = (0,external_Vue_.reactive)({});
     const isLoading = (0,external_Vue_.ref)(false);
     async function waitBook() {
-      while (true) {
-        await (0,misc/* sleep */.yy)(500);
-        if (window._book) {
-          return window._book;
-        }
-      }
+      return getBookData();
     }
     const metaData = (0,external_Vue_.reactive)({});
     function getData(key, value) {
@@ -6906,7 +7951,598 @@ var ui_TestUI = __webpack_require__("./src/ui/TestUI.less");
 }));
 const TestUI_style = (0,dom/* createStyle */._r)(ui_TestUI/* default */.A);
 
+;// ./src/ui/downloadFormats.ts
+
+function getDownloadFormats(book, setting) {
+  const formats = [];
+  if (book.saveType.txt && setting.TxtDownload) {
+    formats.push("TXT");
+  }
+  if (book.saveType.epub && setting.EpubDownload) {
+    formats.push("EPUB");
+  }
+  if (book.saveType.raw) {
+    formats.push("RAW");
+  }
+  return formats;
+}
+function canStartDownload(book, setting, downloadableChapters) {
+  return downloadableChapters > 0 && getDownloadFormats(book, setting).length > 0;
+}
+function formatDownloadSummary(formats, rawExtension) {
+  return formats.map((format) => {
+    if (format !== "RAW") {
+      return format;
+    }
+    return rawExtension ? `\u539F\u59CB ${rawExtension.toUpperCase()}` : "\u539F\u59CB\u6587\u4EF6";
+  }).join(" + ");
+}
+function getDownloadFiles(fileBaseName, formats, rawExtension) {
+  return formats.map((format) => ({
+    format,
+    fileName: `${fileBaseName}.${format === "RAW" ? rawExtension || "raw" : format.toLowerCase()}`
+  }));
+}
+
+// EXTERNAL MODULE: ./src/ui/DownloadPanel.less
+var DownloadPanel = __webpack_require__("./src/ui/DownloadPanel.less");
+;// ./src/ui/DownloadPanel.html
+// Module
+var DownloadPanel_code = `<div class="nd-tab-view nd-download-view" role="tabpanel" aria-labelledby="nd-panel-title">
+  <div class="nd-view-scroller">
+    <div v-if="loading && downloadState.phase === 'idle'" class="nd-center-state">
+      <span class="nd-spinner" aria-hidden="true"></span>
+      <h3>正在读取书籍信息</h3>
+      <p>正在解析目录与章节状态，请稍候。</p>
+    </div>
+    <div v-else-if="failed && downloadState.phase === 'idle' && !book" class="nd-center-state">
+      <svg class="nd-icon nd-state-icon"><use href="#nd-i-warning"/></svg>
+      <h3>无法读取书籍信息</h3>
+      <p>请检查页面是否已完整加载，或打开“诊断”查看日志。</p>
+      <button type="button" class="nd-btn nd-btn-tonal" @click="loadBook">
+        重新读取
+      </button>
+    </div>
+    <template v-else>
+      <section v-if="downloadState.phase === 'idle' && book" class="nd-view nd-ready-view">
+        <div class="nd-book-hero">
+          <div class="nd-book-cover">
+            <img v-if="coverUrl && !coverFailed" :src="coverUrl" :alt="\`\${book.bookname}封面\`" referrerpolicy="no-referrer" @error="coverFailed = true">
+            <span v-else>{{ coverText }}</span>
+          </div>
+          <div class="nd-book-info">
+            <h3>{{ book.bookname }}</h3>
+            <p>{{ book.author || "作者未知" }}</p>
+            <div class="nd-book-meta">
+              <span>共 {{ counts.total }} 章</span><span>{{ formatSummary }}</span>
+            </div>
+          </div>
+          <div class="nd-count-shape" aria-hidden="true">
+            <strong>{{ counts.downloadable }}</strong><span>章可下载</span>
+          </div>
+        </div>
+
+        <div class="nd-section-heading">
+          <h3 class="nd-section-title">保存为</h3>
+          <span class="nd-section-value">选择需要的保存格式</span>
+        </div>
+        <div class="nd-format-group" aria-label="下载格式">
+          <button v-if="supportsTxt" type="button" class="nd-format-option" :aria-pressed="setting.TxtDownload" @click="toggleFormat('TXT')">
+            <span class="nd-format-icon"><svg class="nd-icon"><use href="#nd-i-file"/></svg></span>
+            <span class="nd-format-copy"><strong>TXT</strong><small>轻量纯文本</small></span>
+            <svg class="nd-icon nd-format-check">
+              <use href="#nd-i-check-circle"/>
+            </svg>
+          </button>
+          <button v-if="supportsEpub" type="button" class="nd-format-option" :aria-pressed="setting.EpubDownload" @click="toggleFormat('EPUB')">
+            <span class="nd-format-icon"><svg class="nd-icon"><use href="#nd-i-book"/></svg></span>
+            <span class="nd-format-copy"><strong>EPUB</strong><small>带目录电子书</small></span>
+            <svg class="nd-icon nd-format-check">
+              <use href="#nd-i-check-circle"/>
+            </svg>
+          </button>
+          <div v-if="hasRaw" class="nd-format-option nd-format-option-fixed">
+            <span class="nd-format-icon"><svg class="nd-icon"><use href="#nd-i-file"/></svg></span>
+            <span class="nd-format-copy"><strong>{{ rawFormatLabel }}</strong><small>由站点规则直接保存</small></span>
+            <svg class="nd-icon nd-format-check">
+              <use href="#nd-i-check-circle"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="nd-section-heading">
+          <h3 class="nd-section-title">下载内容</h3>
+        </div>
+        <div class="nd-list-row">
+          <span class="nd-row-icon"><svg class="nd-icon"><use href="#nd-i-filter"/></svg></span>
+          <div class="nd-row-copy">
+            <strong>符合当前筛选的章节</strong><small>正常 {{ counts.good }} 章，需注意 {{ counts.warning }} 章，排除
+              {{ counts.bad }} 章</small>
+          </div>
+          <button type="button" class="nd-text-button nd-row-action" @click="\$emit('adjust-chapters')">
+            调整
+          </button>
+        </div>
+        <div class="nd-list-row">
+          <span class="nd-row-icon"><svg class="nd-icon"><use href="#nd-i-tune"/></svg></span>
+          <div class="nd-row-copy">
+            <strong>下载参数</strong><small>{{ parameterSummary }}</small>
+          </div>
+          <button type="button" class="nd-text-button nd-row-action" @click="\$emit('adjust-settings')">
+            设置
+          </button>
+        </div>
+        <p class="nd-hint">
+          章节按网站目录顺序保存。需要登录或订阅的章节不会绕过权限抓取。
+        </p>
+      </section>
+
+      <section v-else-if="downloadState.phase === 'running'" class="nd-view nd-progress-view">
+        <div class="nd-running-book">
+          <h3>{{ displayBookname }}</h3>
+          <p>正在保存 {{ formatSummary }}</p>
+        </div>
+        <div class="nd-section-heading">
+          <h3 class="nd-section-title">下载进度</h3>
+          <span class="nd-section-value">{{ progress.finishedChapterNumber }} / {{ runningTotal }} 章</span>
+        </div>
+        <div class="nd-progress-heading">
+          <div class="nd-eta-block">
+            <span class="nd-eta-label"><svg class="nd-icon"><use href="#nd-i-clock"/></svg>预计剩余时间</span>
+            <div class="nd-eta-value">{{ runningEta }}</div>
+          </div>
+          <div class="nd-progress-percent">
+            {{ Math.floor(runningPercent) }}<small>%</small>
+          </div>
+        </div>
+        <svg class="nd-wave-progress" viewBox="0 0 640 24" preserveAspectRatio="none" role="progressbar" aria-label="章节下载进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.floor(runningPercent)" :aria-valuetext="\`已下载 \${progress.finishedChapterNumber} 章，剩余 \${progress.remainingChapterNumber} 章，\${runningEta}\`">
+          <path class="nd-wave-track" pathLength="100" d="M0 12 Q20 2 40 12 T80 12 T120 12 T160 12 T200 12 T240 12 T280 12 T320 12 T360 12 T400 12 T440 12 T480 12 T520 12 T560 12 T600 12 T640 12"/>
+          <path class="nd-wave-value" pathLength="100" :stroke-dasharray="\`\${runningPercent} 100\`" d="M0 12 Q20 2 40 12 T80 12 T120 12 T160 12 T200 12 T240 12 T280 12 T320 12 T360 12 T400 12 T440 12 T480 12 T520 12 T560 12 T600 12 T640 12"/>
+        </svg>
+        <dl class="nd-progress-stats">
+          <div class="nd-stat">
+            <dt>已完成</dt>
+            <dd>{{ progress.finishedChapterNumber }} 章</dd>
+          </div>
+          <div class="nd-stat">
+            <dt>剩余</dt>
+            <dd>{{ progress.remainingChapterNumber }} 章</dd>
+          </div>
+          <div class="nd-stat">
+            <dt>总章节</dt>
+            <dd>{{ runningTotal }} 章</dd>
+          </div>
+        </dl>
+        <div class="nd-current-chapter">
+          <small>当前章节</small><strong>{{ progress.currentChapterName || "正在准备章节" }}</strong>
+        </div>
+        <p class="nd-hint">
+          可以继续浏览页面。收起面板后，右下角悬浮按钮会保留剩余章节和时间。
+        </p>
+      </section>
+
+      <section v-else-if="downloadState.phase === 'done'" class="nd-view nd-done-view">
+        <div class="nd-done-banner">
+          <span class="nd-done-shape"><svg class="nd-icon"><use href="#nd-i-check"/></svg></span>
+          <div>
+            <h3>下载完成</h3>
+            <p>
+              已保存 {{ downloadState.lastFinished }} 章<template v-if="doneSkipped">，{{ doneSkipped }} 章未保存</template>。
+            </p>
+          </div>
+        </div>
+        <div class="nd-file-list">
+          <div v-for="file in doneFiles" :key="file.format" class="nd-file-row">
+            <svg class="nd-icon">
+              <use :href="file.format === 'TXT' ? '#nd-i-file' : '#nd-i-book'"/>
+            </svg>
+            <span class="nd-file-name">{{ file.fileName }}</span>
+            <svg class="nd-icon"><use href="#nd-i-check-circle"/></svg>
+          </div>
+        </div>
+        <p class="nd-hint">
+          文件保存位置由浏览器下载设置决定。未保存章节的详情可在“诊断”日志中查看。
+        </p>
+      </section>
+
+      <section v-else-if="downloadState.phase === 'error'" class="nd-view nd-error-view">
+        <div class="nd-error-banner">
+          <svg class="nd-icon nd-state-icon"><use href="#nd-i-warning"/></svg>
+          <div>
+            <h3>下载未完成</h3>
+            <p>
+              {{ downloadState.errorMessage ||
+              "任务在保存文件前结束，请查看日志确认原因。" }}
+            </p>
+          </div>
+        </div>
+      </section>
+    </template>
+  </div>
+
+  <footer class="nd-panel-footer">
+    <div v-if="downloadState.phase === 'idle'" class="nd-footer-group">
+      <span class="nd-footer-note">{{ formatSummary || "至少选择一种格式" }}</span>
+      <button type="button" class="nd-btn nd-btn-primary nd-btn-large" :disabled="!canStart" @click="startDownload">
+        <svg class="nd-icon"><use href="#nd-i-download"/></svg>下载 {{
+        counts.downloadable }} 章
+      </button>
+    </div>
+    <div v-else-if="downloadState.phase === 'running'" class="nd-footer-group">
+      <span class="nd-footer-note">还剩 {{ progress.remainingChapterNumber }} 章 · {{ runningEta }}</span>
+      <button type="button" class="nd-btn nd-btn-text" @click="\$emit('view-logs')">
+        查看日志
+      </button>
+      <button type="button" class="nd-btn nd-btn-primary" @click="\$emit('background')">
+        后台运行
+      </button>
+    </div>
+    <div v-else-if="downloadState.phase === 'done'" class="nd-footer-group">
+      <span class="nd-footer-note">{{ doneFiles.length }} 个文件已处理</span>
+      <button type="button" class="nd-btn nd-btn-text" @click="resetPanel">
+        再次下载
+      </button>
+      <button type="button" class="nd-btn nd-btn-primary" @click="\$emit('background')">
+        完成
+      </button>
+    </div>
+    <div v-else class="nd-footer-group">
+      <span class="nd-footer-note">下载未完成</span>
+      <button type="button" class="nd-btn nd-btn-text" @click="\$emit('view-logs')">
+        查看日志
+      </button>
+      <button type="button" class="nd-btn nd-btn-primary" @click="resetPanel">
+        重试
+      </button>
+    </div>
+  </footer>
+</div>
+`;
+// Exports
+/* harmony default export */ const ui_DownloadPanel = (DownloadPanel_code);
+;// ./src/ui/DownloadPanel.ts
+
+
+
+
+
+
+
+
+
+
+
+
+/* harmony default export */ const src_ui_DownloadPanel = ((0,external_Vue_.defineComponent)({
+  name: "DownloadPanel",
+  props: {
+    setting: {
+      type: Object,
+      required: true
+    },
+    filterSetting: {
+      type: Object,
+      default: void 0
+    }
+  },
+  emits: [
+    "start",
+    "adjust-chapters",
+    "adjust-settings",
+    "background",
+    "view-logs",
+    "reset"
+  ],
+  setup(props, { emit }) {
+    const book = (0,external_Vue_.shallowRef)(null);
+    const loading = (0,external_Vue_.ref)(downloadState/* downloadState */.A.phase === "idle");
+    const failed = (0,external_Vue_.ref)(false);
+    const coverFailed = (0,external_Vue_.ref)(false);
+    async function loadBook() {
+      if (downloadState/* downloadState */.A.phase !== "idle") {
+        return;
+      }
+      loading.value = true;
+      failed.value = false;
+      coverFailed.value = false;
+      try {
+        book.value = await getBookData();
+      } catch (error) {
+        failed.value = true;
+        loglevel_default().error("[DownloadPanel]\u4E66\u7C4D\u4FE1\u606F\u52A0\u8F7D\u5931\u8D25", error);
+      } finally {
+        loading.value = false;
+      }
+    }
+    ;(0,external_Vue_.onMounted)(loadBook);
+    const chapters = (0,external_Vue_.computed)(() => book.value?.chapters ?? []);
+    const counts = (0,external_Vue_.computed)(
+      () => getChapterStatusCounts(chapters.value, props.filterSetting)
+    );
+    const formats = (0,external_Vue_.computed)(() => {
+      if (!book.value) {
+        return downloadState/* downloadState */.A.formats;
+      }
+      return getDownloadFormats(book.value, props.setting);
+    });
+    const rawExtension = (0,external_Vue_.computed)(() => {
+      const raw = book.value?.saveType.raw;
+      return raw ? raw.ext : downloadState/* downloadState */.A.rawExtension;
+    });
+    const rawFormatLabel = (0,external_Vue_.computed)(
+      () => formatDownloadSummary(["RAW"], rawExtension.value)
+    );
+    const supportsTxt = (0,external_Vue_.computed)(() => book.value?.saveType.txt ?? false);
+    const supportsEpub = (0,external_Vue_.computed)(() => book.value?.saveType.epub ?? false);
+    const hasRaw = (0,external_Vue_.computed)(() => !!book.value?.saveType.raw);
+    const formatSummary = (0,external_Vue_.computed)(
+      () => formatDownloadSummary(formats.value, rawExtension.value)
+    );
+    const canStart = (0,external_Vue_.computed)(() => {
+      const currentBook = book.value;
+      return !!currentBook && !loading.value && !failed.value && canStartDownload(currentBook, props.setting, counts.value.downloadable);
+    });
+    const coverUrl = (0,external_Vue_.computed)(
+      () => book.value?.additionalMetadate?.cover?.url ?? ""
+    );
+    const coverText = (0,external_Vue_.computed)(
+      () => (book.value?.bookname ?? "\u5C0F\u8BF4").trim().slice(0, 4)
+    );
+    const parameterSummary = (0,external_Vue_.computed)(() => {
+      if (!props.setting.customDownload) {
+        return "\u4F7F\u7528\u7AD9\u70B9\u89C4\u5219\u9ED8\u8BA4\u503C";
+      }
+      return `${props.setting.concurrencyLimit ?? 1} \u7EBF\u7A0B \xB7 \u95F4\u9694 ${props.setting.sleepTime ?? 0}\u2013${props.setting.maxSleepTime ?? 0} ms`;
+    });
+    const displayBookname = (0,external_Vue_.computed)(
+      () => downloadState/* downloadState */.A.bookname || book.value?.bookname || "\u5F53\u524D\u4E66\u7C4D"
+    );
+    const runningTotal = (0,external_Vue_.computed)(
+      () => progress.vm.totalChapterNumber || downloadState/* downloadState */.A.total
+    );
+    const runningPercent = (0,external_Vue_.computed)(() => {
+      if (progress.vm.totalChapterNumber > 0) {
+        return progress.vm.chapterPercent;
+      }
+      return 0;
+    });
+    const runningEta = (0,external_Vue_.computed)(
+      () => progress.vm.etaText || (progress.vm.finishedChapterNumber ? "\u6B63\u5728\u4F30\u7B97" : "\u7B49\u5F85\u9996\u4E2A\u7AE0\u8282")
+    );
+    const donePercent = (0,external_Vue_.computed)(() => {
+      if (!downloadState/* downloadState */.A.lastTotal) {
+        return 100;
+      }
+      return Math.min(
+        100,
+        downloadState/* downloadState */.A.lastFinished / downloadState/* downloadState */.A.lastTotal * 100
+      );
+    });
+    const doneSkipped = (0,external_Vue_.computed)(
+      () => Math.max(0, downloadState/* downloadState */.A.lastTotal - downloadState/* downloadState */.A.lastFinished)
+    );
+    const fileBaseName = (0,external_Vue_.computed)(
+      () => (0,save_misc/* mkSaveFileNameBase */.S)(downloadState/* downloadState */.A.author, downloadState/* downloadState */.A.bookname)
+    );
+    const doneFiles = (0,external_Vue_.computed)(
+      () => getDownloadFiles(
+        fileBaseName.value,
+        downloadState/* downloadState */.A.formats,
+        downloadState/* downloadState */.A.rawExtension
+      )
+    );
+    function toggleFormat(format) {
+      const key = format === "TXT" ? "TxtDownload" : "EpubDownload";
+      if (props.setting[key] && formats.value.length === 1) {
+        return;
+      }
+      props.setting[key] = !props.setting[key];
+    }
+    function startDownload() {
+      if (canStart.value && book.value) {
+        emit("start", book.value);
+      }
+    }
+    function resetPanel() {
+      ;(0,downloadState/* resetDownloadState */.r)();
+      book.value = null;
+      emit("reset");
+      void loadBook();
+    }
+    return {
+      book,
+      loading,
+      failed,
+      coverFailed,
+      coverUrl,
+      coverText,
+      counts,
+      formats,
+      formatSummary,
+      rawFormatLabel,
+      supportsTxt,
+      supportsEpub,
+      hasRaw,
+      canStart,
+      parameterSummary,
+      displayBookname,
+      runningTotal,
+      runningPercent,
+      runningEta,
+      donePercent,
+      doneSkipped,
+      doneFiles,
+      downloadState: downloadState/* downloadState */.A,
+      progress: progress.vm,
+      toggleFormat,
+      startDownload,
+      resetPanel,
+      loadBook
+    };
+  },
+  template: ui_DownloadPanel
+}));
+const DownloadPanel_style = (0,dom/* createStyle */._r)(DownloadPanel/* default */.A);
+
+;// ./src/ui/panelTabs.ts
+
+const legacyTabs = {
+  "tab-1": "settings",
+  "tab-2": "chapters",
+  "tab-3": "diagnostics",
+  "tab-4": "diagnostics"
+};
+const panelTabs = /* @__PURE__ */ new Set([
+  "download",
+  "chapters",
+  "settings",
+  "diagnostics"
+]);
+function normalizePanelTab(value) {
+  if (typeof value !== "string") {
+    return "download";
+  }
+  if (panelTabs.has(value)) {
+    return value;
+  }
+  return legacyTabs[value] ?? "download";
+}
+
+;// ./src/ui/setting.html
+// Module
+var setting_code = `<div class="nd-ui-root">
+  <div v-show="openStatus === 'true'" class="nd-overlay" @keydown="onPanelKeydown">
+    <button type="button" class="nd-scrim" tabindex="-1" aria-label="关闭下载器" @click="closePanel()"></button>
+    <section ref="panelRef" class="nd-panel" role="dialog" aria-modal="true" aria-labelledby="nd-panel-title" @click.stop>
+      <div class="nd-grab-handle" aria-hidden="true"></div>
+      <header class="nd-panel-header">
+        <span class="nd-app-symbol"><svg class="nd-icon"><use href="#nd-i-book"/></svg></span>
+        <div class="nd-panel-heading">
+          <h2 id="nd-panel-title">小说下载器</h2>
+          <p>小说下载与章节管理</p>
+        </div>
+        <button type="button" class="nd-icon-button nd-header-action" id="nd-panel-close" aria-label="关闭下载器" title="关闭" @click="closePanel()">
+          <svg class="nd-icon"><use href="#nd-i-close"/></svg>
+        </button>
+      </header>
+
+      <nav class="nd-primary-tabs" role="tablist" aria-label="下载器功能">
+        <button v-for="tab in tabs" :key="tab.key" type="button" class="nd-tab" role="tab" :data-tab="tab.key" :aria-selected="setting.currentTab === tab.key" :aria-controls="\`nd-view-\${tab.key}\`" :tabindex="setting.currentTab === tab.key ? 0 : -1" @click="activateTab(tab.key)" @keydown="onTabKeydown(\$event, tab.key)">
+          <svg class="nd-icon"><use :href="tab.icon"/></svg><span>{{ tab.label }}</span>
+        </button>
+      </nav>
+
+      <download-panel v-if="openStatus === 'true' && setting.currentTab === 'download'" id="nd-view-download" :setting="setting" :filter-setting="setting.filterSetting" @start="startDownload" @adjust-chapters="activateTab('chapters')" @adjust-settings="activateTab('settings')" @background="closePanel(true)" @view-logs="viewLogs">
+
+      <section v-if="openStatus === 'true' && setting.currentTab === 'chapters'" id="nd-view-chapters" class="nd-tab-view" role="tabpanel">
+        <div class="nd-view-scroller">
+          <div class="nd-view">
+            <filter-tab :key="filterResetKey" @filterupdate="saveFilter">
+          </div>
+        </div>
+        <footer class="nd-panel-footer">
+          <div class="nd-footer-group">
+            <span class="nd-footer-note">应用后返回下载摘要</span><button type="button" class="nd-btn nd-btn-primary" @click="applyFilter">
+              应用筛选
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <section v-if="openStatus === 'true' && setting.currentTab === 'settings'" id="nd-view-settings" class="nd-tab-view" role="tabpanel">
+        <div class="nd-view-scroller">
+          <div class="nd-view">
+            <div class="nd-section-heading">
+              <h3 class="nd-section-title">常规</h3>
+            </div>
+            <div class="nd-setting-item" @click="setting.enableDebug = !setting.enableDebug">
+              <span class="nd-setting-copy"><strong>启用调试模式</strong><small>输出更详细的规则与网络日志</small></span>
+              <mdui-switch :checked="setting.enableDebug" @change="setting.enableDebug = \$event.target.checked" @click.stop></mdui-switch>
+            </div>
+            <div class="nd-setting-item" @click="setting.enableTestPage = !setting.enableTestPage; onTestPageChange()">
+              <span class="nd-setting-copy"><strong>启用测试视图</strong><small>在“诊断”中预览元数据和章节正文</small></span>
+              <mdui-switch :checked="setting.enableTestPage" @change="setting.enableTestPage = \$event.target.checked; onTestPageChange()" @click.stop></mdui-switch>
+            </div>
+
+            <div class="nd-section-heading">
+              <h3 class="nd-section-title">自定义保存参数</h3>
+            </div>
+            <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = \$event.target.value">
+              <mdui-radio v-for="item in saveOptions" :key="item.key" :value="item.key">{{ item.value }}</mdui-radio>
+            </mdui-radio-group>
+
+            <div class="nd-section-heading">
+              <h3 class="nd-section-title">下载参数</h3>
+              <span class="nd-section-value">适度并发，避免给站点造成压力</span>
+            </div>
+            <div class="nd-setting-item" @click="setting.customDownload = !setting.customDownload">
+              <span class="nd-setting-copy"><strong>自定义下载参数</strong><small>关闭时使用各站点规则的默认值</small></span>
+              <mdui-switch :checked="setting.customDownload" @change="setting.customDownload = \$event.target.checked" @click.stop></mdui-switch>
+            </div>
+            <div v-show="setting.customDownload" class="nd-setting-grid">
+              <mdui-text-field :value="setting.concurrencyLimit" @input="setting.concurrencyLimit = Number(\$event.target.value)" label="并行下载线程数" type="number" variant="outlined"></mdui-text-field>
+              <mdui-text-field :value="setting.sleepTime" @input="setting.sleepTime = Number(\$event.target.value)" label="最小间隔 (ms)" type="number" variant="outlined"></mdui-text-field>
+              <mdui-text-field :value="setting.maxSleepTime" @input="setting.maxSleepTime = Number(\$event.target.value)" label="最大间隔 (ms)" type="number" variant="outlined"></mdui-text-field>
+            </div>
+            <p class="nd-hint">
+              TXT 与 EPUB 格式选择位于“下载”页，开始任务前即可确认。
+            </p>
+          </div>
+        </div>
+        <footer class="nd-panel-footer">
+          <div class="nd-footer-group">
+            <button type="button" class="nd-btn nd-btn-text" @click="resetSettings">
+              恢复默认</button><span class="nd-footer-note">设置保存在当前脚本管理器</span><button type="button" class="nd-btn nd-btn-primary" @click="closeAndSaveSetting">
+              保存设置
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <section v-if="openStatus === 'true' && setting.currentTab === 'diagnostics'" id="nd-view-diagnostics" class="nd-tab-view" role="tabpanel">
+        <div class="nd-view-scroller">
+          <div class="nd-view">
+            <div class="nd-subtabs" aria-label="诊断内容">
+              <button type="button" :disabled="!setting.enableTestPage" :aria-pressed="diagnosticTab === 'test'" @click="diagnosticTab = 'test'">
+                抓取测试
+              </button>
+              <button type="button" :aria-pressed="diagnosticTab === 'log'" @click="diagnosticTab = 'log'">
+                运行日志
+              </button>
+            </div>
+            <p v-if="!setting.enableTestPage" class="nd-hint">
+              测试视图已在设置中关闭，运行日志仍可查看。
+            </p>
+            <test-ui v-if="setting.enableTestPage && diagnosticTab === 'test'">
+            <log-ui v-else>
+          </div>
+        </div>
+        <footer class="nd-panel-footer">
+          <div class="nd-footer-group">
+            <span class="nd-footer-note">用于定位规则与网络问题</span><button type="button" class="nd-btn nd-btn-text" @click="copyLog">
+              <svg class="nd-icon"><use href="#nd-i-copy"/></svg>复制日志</button><button type="button" class="nd-btn nd-btn-tonal" @click="closePanel()">
+              关闭
+            </button>
+          </div>
+        </footer>
+      </section>
+    </section>
+  </div>
+  <div v-if="toast" class="nd-toast" role="status" aria-live="polite">
+    {{ toast }}
+  </div>
+</div>
+`;
+// Exports
+/* harmony default export */ const setting = (setting_code);
+// EXTERNAL MODULE: ./src/ui/setting.less
+var ui_setting = __webpack_require__("./src/ui/setting.less");
 ;// ./src/ui/setting.ts
+
+
+
+
+
 
 
 
@@ -6924,23 +8560,36 @@ const setting_style = (0,dom/* createStyle */._r)(ui_setting/* default */.A);
 const el = (0,dom/* createEl */.a_)(`<div id="setting"></div>`);
 const app = (0,external_Vue_.createApp)({
   name: "nd-setting",
-  components: { "filter-tab": src_ui_FilterTab, "log-ui": LogUI, "test-ui": src_ui_TestUI },
+  components: {
+    "filter-tab": src_ui_FilterTab,
+    "log-ui": LogUI,
+    "test-ui": src_ui_TestUI,
+    "download-panel": src_ui_DownloadPanel
+  },
   setup() {
-    const setting = (0,external_Vue_.reactive)({});
-    let settingBackup = {};
+    const setting = (0,external_Vue_.reactive)({ currentTab: "download" });
+    let settingBackup = (0,misc/* deepcopy */.OJ)(setting);
+    const openStatus = (0,external_Vue_.ref)("false");
+    const panelRef = (0,external_Vue_.ref)(null);
+    const diagnosticTab = (0,external_Vue_.ref)("test");
+    const filterResetKey = (0,external_Vue_.ref)(0);
+    const toast = (0,external_Vue_.ref)("");
+    let toastTimer;
+    let previousFocus = null;
+    let previousBodyOverflow = "";
+    const tabs = [
+      { key: "download", label: "\u4E0B\u8F7D", icon: "#nd-i-download" },
+      { key: "chapters", label: "\u7AE0\u8282", icon: "#nd-i-list" },
+      { key: "settings", label: "\u8BBE\u7F6E", icon: "#nd-i-settings" },
+      { key: "diagnostics", label: "\u8BCA\u65AD", icon: "#nd-i-bug" }
+    ];
     const saveOptions = [
       { key: "null", value: "\u4E0D\u4F7F\u7528\u81EA\u5B9A\u4E49\u4FDD\u5B58\u53C2\u6570", options: {} },
       {
         key: "chapter_name",
         value: "\u5C06\u7AE0\u8282\u540D\u79F0\u683C\u5F0F\u4FEE\u6539\u4E3A \u7B2Cxx\u7AE0 xxxx",
         options: {
-          getchapterName: (chapter) => {
-            if (chapter.chapterName) {
-              return `\u7B2C${chapter.chapterNumber.toString()}\u7AE0 ${chapter.chapterName}`;
-            } else {
-              return `\u7B2C${chapter.chapterNumber.toString()}\u7AE0`;
-            }
-          }
+          getchapterName: (chapter) => chapter.chapterName ? `\u7B2C${chapter.chapterNumber}\u7AE0 ${chapter.chapterName}` : `\u7B2C${chapter.chapterNumber}\u7AE0`
         }
       },
       {
@@ -6948,16 +8597,10 @@ const app = (0,external_Vue_.createApp)({
         value: "txt\u6587\u6863\u6BCF\u4E2A\u81EA\u7136\u6BB5\u524D\u52A0\u4E24\u4E2A\u7A7A\u683C",
         options: {
           genChapterText: (chapterName, contentText) => {
-            contentText = contentText.split("\n").map((line) => {
-              if (line.trim() === "") {
-                return line;
-              } else {
-                return line.replace(/^/, "    ");
-              }
-            }).join("\n");
+            const text = contentText.split("\n").map((line) => line.trim() === "" ? line : `    ${line}`).join("\n");
             return `## ${chapterName}
 
-${contentText}
+${text}
 
 `;
           }
@@ -6967,37 +8610,20 @@ ${contentText}
         key: "epub_space",
         value: "epub\u6587\u6863\u5220\u9664\u7AE0\u8282\u7A7A\u884C",
         options: {
-          genChapterEpub: (contentXHTML) => {
-            return contentXHTML.replaceAll("<p><br /></p>", "").replaceAll("<p><br/></p>", "").replaceAll(/(<br\s*\/?>\s*)+/g, "<br />");
-          }
+          genChapterEpub: (contentXHTML) => contentXHTML.replaceAll("<p><br /></p>", "").replaceAll("<p><br/></p>", "").replaceAll(/(<br\s*\/?>\s*)+/g, "<br />")
         }
       },
       {
         key: "reverse_chapters",
         value: "\u4FDD\u5B58\u7AE0\u8282\u65F6\u5012\u5E8F\u6392\u5217",
         options: {
-          chapterSort: (a, b) => {
-            if (a.chapterNumber > b.chapterNumber) {
-              return -1;
-            }
-            if (a.chapterNumber === b.chapterNumber) {
-              return 0;
-            }
-            if (a.chapterNumber < b.chapterNumber) {
-              return 1;
-            }
-            return 0;
-          }
+          chapterSort: (a, b) => b.chapterNumber - a.chapterNumber
         }
       }
     ];
     setting.enableDebug = GM_getValue("enableDebug", src_setting/* enableDebug */.Nw.value);
     src_setting/* enableDebug */.Nw.value = setting.enableDebug ?? src_setting/* enableDebug */.Nw.value;
-    if (src_setting/* enableDebug */.Nw.value) {
-      loglevel_default().setLevel("trace");
-    } else {
-      loglevel_default().setLevel("info");
-    }
+    loglevel_default().setLevel(src_setting/* enableDebug */.Nw.value ? "trace" : "info");
     if (src_setting/* enableDebug */.Nw.value) {
       debug();
     }
@@ -7007,7 +8633,10 @@ ${contentText}
     src_setting/* EpubDownload */.Zz.value = setting.EpubDownload ?? src_setting/* EpubDownload */.Zz.value;
     setting.customDownload = GM_getValue("customDownload", false);
     src_setting/* customDownload */.WZ.value = setting.customDownload ?? src_setting/* customDownload */.WZ.value;
-    setting.concurrencyLimit = GM_getValue("concurrencyLimit", src_setting/* concurrencyLimit */.ri.value);
+    setting.concurrencyLimit = GM_getValue(
+      "concurrencyLimit",
+      src_setting/* concurrencyLimit */.ri.value
+    );
     src_setting/* concurrencyLimit */.ri.value = setting.concurrencyLimit ?? src_setting/* concurrencyLimit */.ri.value;
     setting.sleepTime = GM_getValue("sleepTime", src_setting/* sleepTime */.Xl.value);
     src_setting/* sleepTime */.Xl.value = setting.sleepTime ?? src_setting/* sleepTime */.Xl.value;
@@ -7016,165 +8645,261 @@ ${contentText}
     setting.enableTestPage = GM_getValue("enableTestPage", false);
     setting.chooseSaveOption = GM_getValue("chooseSaveOption", "null");
     setting.filterSetting = GM_getValue("filterSetting", void 0);
-    setting.currentTab = GM_getValue("currentTab", "tab-1");
-    let isOverWriteSaveOptions = false;
+    setting.currentTab = normalizePanelTab(
+      GM_getValue("currentTab", "download")
+    );
     const curSaveOption = () => {
-      const _s = saveOptions.find((s) => s.key === setting.chooseSaveOption);
-      if (_s) {
-        isOverWriteSaveOptions = true;
-        return _s.options;
-      } else {
-        return saveOptions[0].options;
-      }
+      return (saveOptions.find((option) => option.key === setting.chooseSaveOption) ?? saveOptions[0]).options;
     };
-    if (isOverWriteSaveOptions)
-      unsafeWindow.saveOptions = curSaveOption();
-    const closeDialog = () => {
-      document.querySelector("#nd-shadow-host")?.shadowRoot?.querySelector("dialog-ui")?.setAttribute("status", "false");
-    };
-    const saveFilter = (filterSetting) => {
-      setting.filterSetting = (0,misc/* deepcopy */.OJ)(filterSetting);
-      GM_setValue("filterSetting", setting.filterSetting);
-      closeDialog();
-    };
-    const getFilterSetting = () => {
-      if (setting.filterSetting) {
-        return setting.filterSetting;
-      } else {
-        return;
-      }
-    };
+    unsafeWindow.saveOptions = curSaveOption();
+    const getFilterSetting = () => setting.filterSetting;
     (0,external_Vue_.provide)("getFilterSetting", getFilterSetting);
-    const setConfig = (config) => {
-      setEnableDebug();
-      setTxtDownload();
-      setEpubDownload();
-      setCustomDownloadOption();
-      setCustomSaveOption();
-      setCustomFilter();
-      saveAllSettings();
-      function setEnableDebug() {
-        if (typeof config.enableDebug === "boolean") {
-          if (config.enableDebug) {
-            loglevel_default().setLevel("trace");
-          } else {
-            loglevel_default().setLevel("info");
-          }
-          src_setting/* enableDebug */.Nw.value = config.enableDebug;
-          if (config.enableDebug) {
-            debug();
-          }
-          loglevel_default().info(`[Init]enableDebug: ${src_setting/* enableDebug */.Nw.value}`);
-        }
+    function showToast(message) {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
       }
-      function setTxtDownload() {
-        if (typeof config.TxtDownload === "boolean") {
-          src_setting/* TxtDownload */.Jv.value = config.TxtDownload;
-          loglevel_default().info(`[Init]TxtDownload: ${src_setting/* TxtDownload */.Jv.value}`);
-        }
+      toast.value = message;
+      toastTimer = setTimeout(() => {
+        toast.value = "";
+      }, 2600);
+    }
+    function activateTab(tab) {
+      setting.currentTab = tab;
+      if (tab === "diagnostics" && !setting.enableTestPage) {
+        diagnosticTab.value = "log";
       }
-      function setEpubDownload() {
-        if (typeof config.EpubDownload === "boolean") {
-          src_setting/* EpubDownload */.Zz.value = config.EpubDownload;
-          loglevel_default().info(`[Init]EpubDownload: ${src_setting/* EpubDownload */.Zz.value}`);
-        }
+    }
+    async function openSetting(tab) {
+      if (tab) {
+        activateTab(tab);
       }
-      function setCustomDownloadOption() {
-        if (typeof config.customDownload === "boolean") {
-          src_setting/* customDownload */.WZ.value = config.customDownload;
-          loglevel_default().info(`[Init]customDownload: ${src_setting/* customDownload */.WZ.value}`);
-        }
-        if (typeof config.concurrencyLimit === "number") {
-          src_setting/* concurrencyLimit */.ri.value = config.concurrencyLimit;
-          loglevel_default().info(`[Init]concurrencyLimit: ${src_setting/* concurrencyLimit */.ri.value}`);
-        }
-        if (typeof config.sleepTime === "number") {
-          src_setting/* sleepTime */.Xl.value = config.sleepTime;
-          loglevel_default().info(`[Init]sleepTime: ${src_setting/* sleepTime */.Xl.value}`);
-        }
-        if (typeof config.maxSleepTime === "number") {
-          src_setting/* maxSleepTime */.Fe.value = config.maxSleepTime;
-          loglevel_default().info(`[Init]maxSleepTime: ${src_setting/* maxSleepTime */.Fe.value}`);
-        }
-      }
-      function setCustomSaveOption() {
-        unsafeWindow.saveOptions = curSaveOption();
-      }
-      function setCustomFilter() {
-        if (config.filterSetting) {
-          if (config.filterSetting.filterType === "null") {
-            unsafeWindow.chapterFilter = void 0;
-          } else {
-            const filterFunction = getFilterFunction(
-              config.filterSetting.arg,
-              config.filterSetting.functionBody
-            );
-            if (filterFunction) {
-              unsafeWindow.chapterFilter = (chapter) => {
-                if (chapter.status === main/* Status */.nW.aborted) {
-                  return false;
-                }
-                return filterFunction(chapter);
-              };
-            }
-          }
-        }
-      }
-      function saveAllSettings() {
-        GM_setValue("enableDebug", config.enableDebug);
-        GM_setValue("TxtDownload", config.TxtDownload);
-        GM_setValue("EpubDownload", config.EpubDownload);
-        GM_setValue("customDownload", config.customDownload);
-        GM_setValue("concurrencyLimit", config.concurrencyLimit);
-        GM_setValue("sleepTime", config.sleepTime);
-        GM_setValue("maxSleepTime", config.maxSleepTime);
-        GM_setValue("enableTestPage", config.enableTestPage);
-        GM_setValue("chooseSaveOption", config.chooseSaveOption);
-        GM_setValue("filterSetting", config.filterSetting);
-        GM_setValue("currentTab", config.currentTab);
-      }
-    };
-    const openStatus = (0,external_Vue_.ref)("false");
-    const openSetting = () => {
       settingBackup = (0,misc/* deepcopy */.OJ)(setting);
+      const shadowRoot = document.querySelector("#nd-shadow-host")?.shadowRoot;
+      previousFocus = shadowRoot?.activeElement ?? document.activeElement;
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
       openStatus.value = "true";
-    };
-    const closeSetting = (keep) => {
-      if (keep === true) {
-        settingBackup = (0,misc/* deepcopy */.OJ)(setting);
-      } else {
+      await (0,external_Vue_.nextTick)();
+      panelRef.value?.querySelector("#nd-panel-close")?.focus();
+    }
+    function closePanel(keep = false) {
+      if (!keep) {
         Object.assign(setting, settingBackup);
       }
       openStatus.value = "false";
-    };
-    const onSettingClosed = (event) => {
-      if (event && event.target !== event.currentTarget) {
+      document.body.style.overflow = previousBodyOverflow;
+      previousFocus?.focus();
+    }
+    function onPanelKeydown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closePanel(downloadState/* downloadState */.A.phase === "running");
         return;
       }
-      closeSetting();
-    };
-    const onTabChange = (event) => {
-      const detail = event.detail;
-      if (detail?.value) {
-        setting.currentTab = detail.value;
+      if (event.key !== "Tab" || !panelRef.value) {
+        return;
       }
-    };
-    const closeAndSaveSetting = async () => {
-      closeSetting(true);
-      await (0,misc/* sleep */.yy)(30);
-      setConfig((0,misc/* deepcopy */.OJ)(setting));
-      loglevel_default().info("[Init]\u81EA\u5B9A\u4E49\u8BBE\u7F6E\uFF1A" + JSON.stringify(setting));
-    };
+      const focusable = Array.from(
+        panelRef.value.querySelectorAll(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), summary, mdui-button:not([disabled]), mdui-switch:not([disabled]), mdui-select:not([disabled]), mdui-text-field:not([disabled]), mdui-radio:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && event.target === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && event.target === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    function onTabKeydown(event, tab) {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+        return;
+      }
+      event.preventDefault();
+      const index = tabs.findIndex((item) => item.key === tab);
+      let nextIndex = index;
+      if (event.key === "ArrowLeft") {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+      } else if (event.key === "ArrowRight") {
+        nextIndex = (index + 1) % tabs.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else if (event.key === "End") {
+        nextIndex = tabs.length - 1;
+      }
+      const nextTab = tabs[nextIndex].key;
+      activateTab(nextTab);
+      void (0,external_Vue_.nextTick)(() => {
+        panelRef.value?.querySelector(`[data-tab="${nextTab}"]`)?.focus();
+      });
+    }
+    function setConfig(config) {
+      if (typeof config.enableDebug === "boolean") {
+        src_setting/* enableDebug */.Nw.value = config.enableDebug;
+        loglevel_default().setLevel(config.enableDebug ? "trace" : "info");
+        if (config.enableDebug) {
+          debug();
+        }
+      }
+      if (typeof config.TxtDownload === "boolean") {
+        src_setting/* TxtDownload */.Jv.value = config.TxtDownload;
+      }
+      if (typeof config.EpubDownload === "boolean") {
+        src_setting/* EpubDownload */.Zz.value = config.EpubDownload;
+      }
+      if (typeof config.customDownload === "boolean") {
+        src_setting/* customDownload */.WZ.value = config.customDownload;
+      }
+      if (typeof config.concurrencyLimit === "number") {
+        src_setting/* concurrencyLimit */.ri.value = config.concurrencyLimit;
+      }
+      if (typeof config.sleepTime === "number") {
+        src_setting/* sleepTime */.Xl.value = config.sleepTime;
+      }
+      if (typeof config.maxSleepTime === "number") {
+        src_setting/* maxSleepTime */.Fe.value = config.maxSleepTime;
+      }
+      unsafeWindow.saveOptions = saveOptions.find(
+        (option) => option.key === config.chooseSaveOption
+      )?.options;
+      syncChapterFilter(unsafeWindow, config.filterSetting);
+      GM_setValue("enableDebug", config.enableDebug);
+      GM_setValue("TxtDownload", config.TxtDownload);
+      GM_setValue("EpubDownload", config.EpubDownload);
+      GM_setValue("customDownload", config.customDownload);
+      GM_setValue("concurrencyLimit", config.concurrencyLimit);
+      GM_setValue("sleepTime", config.sleepTime);
+      GM_setValue("maxSleepTime", config.maxSleepTime);
+      GM_setValue("enableTestPage", config.enableTestPage);
+      GM_setValue("chooseSaveOption", config.chooseSaveOption);
+      GM_setValue("filterSetting", config.filterSetting);
+      GM_setValue("currentTab", config.currentTab);
+    }
+    function persistSettings() {
+      const config = (0,misc/* deepcopy */.OJ)(setting);
+      setConfig(config);
+      settingBackup = (0,misc/* deepcopy */.OJ)(setting);
+      loglevel_default().info("[Init]\u81EA\u5B9A\u4E49\u8BBE\u7F6E\uFF1A" + JSON.stringify(config));
+    }
+    function saveFilter(filterSetting) {
+      setting.filterSetting = (0,misc/* deepcopy */.OJ)(filterSetting);
+    }
+    function applyFilter() {
+      persistSettings();
+      activateTab("download");
+      showToast("\u7B5B\u9009\u8BBE\u7F6E\u5DF2\u5E94\u7528");
+    }
+    function closeAndSaveSetting() {
+      persistSettings();
+      activateTab("download");
+      showToast("\u8BBE\u7F6E\u5DF2\u4FDD\u5B58");
+    }
+    function resetSettings() {
+      Object.assign(setting, {
+        enableDebug: false,
+        TxtDownload: true,
+        EpubDownload: true,
+        customDownload: false,
+        concurrencyLimit: 1,
+        sleepTime: 500,
+        maxSleepTime: 2e3,
+        enableTestPage: false,
+        chooseSaveOption: "null",
+        filterSetting: void 0
+      });
+      filterResetKey.value += 1;
+      diagnosticTab.value = "log";
+      showToast("\u5DF2\u6062\u590D\u9ED8\u8BA4\u503C\uFF0C\u70B9\u51FB\u4FDD\u5B58\u540E\u751F\u6548");
+    }
+    function onTestPageChange() {
+      if (!setting.enableTestPage) {
+        diagnosticTab.value = "log";
+      }
+    }
+    async function startDownload(book) {
+      if (downloadState/* downloadState */.A.phase === "running") {
+        return;
+      }
+      activateTab("download");
+      persistSettings();
+      const formats = getDownloadFormats(book, setting);
+      downloadState/* downloadState */.A.bookname = book.bookname;
+      downloadState/* downloadState */.A.author = book.author;
+      downloadState/* downloadState */.A.formats = formats;
+      downloadState/* downloadState */.A.rawExtension = book.saveType.raw ? book.saveType.raw.ext : "";
+      downloadState/* downloadState */.A.total = getChapterStatusCounts(
+        book.chapters,
+        setting.filterSetting
+      ).downloadable;
+      downloadState/* downloadState */.A.errorMessage = "";
+      downloadState/* downloadState */.A.phase = "running";
+      try {
+        const rule = await getRule();
+        const result = await rule.run();
+        if (result) {
+          downloadState/* downloadState */.A.phase = "done";
+          showToast("\u4E0B\u8F7D\u4EFB\u52A1\u5DF2\u5B8C\u6210");
+        } else {
+          downloadState/* downloadState */.A.phase = "error";
+          downloadState/* downloadState */.A.errorMessage = "\u4EFB\u52A1\u5DF2\u505C\u6B62\u6216\u672A\u80FD\u5B8C\u6210\uFF0C\u8BF7\u6253\u5F00\u201C\u8BCA\u65AD\u201D\u67E5\u770B\u65E5\u5FD7\u540E\u91CD\u8BD5\u3002";
+        }
+      } catch (error) {
+        downloadState/* downloadState */.A.phase = "error";
+        downloadState/* downloadState */.A.errorMessage = error instanceof Error ? error.message : String(error);
+        loglevel_default().error("[Download]\u4E0B\u8F7D\u4EFB\u52A1\u5931\u8D25", error);
+      }
+    }
+    function viewLogs() {
+      diagnosticTab.value = "log";
+      activateTab("diagnostics");
+    }
+    async function copyLog() {
+      const text = (0,log/* getLogText */.gh)();
+      if (!text) {
+        showToast("\u5F53\u524D\u6CA1\u6709\u53EF\u590D\u5236\u7684\u65E5\u5FD7");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("\u65E5\u5FD7\u5DF2\u590D\u5236");
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        el.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        showToast(copied ? "\u65E5\u5FD7\u5DF2\u590D\u5236" : "\u590D\u5236\u5931\u8D25\uFF0C\u8BF7\u624B\u52A8\u9009\u62E9\u65E5\u5FD7");
+      }
+    }
     return {
-      openStatus,
-      openSetting,
-      closeSetting,
-      onSettingClosed,
-      onTabChange,
-      closeAndSaveSetting,
-      saveFilter,
       setting,
-      saveOptions
+      openStatus,
+      panelRef,
+      diagnosticTab,
+      filterResetKey,
+      toast,
+      tabs,
+      saveOptions,
+      openSetting,
+      closePanel,
+      onPanelKeydown,
+      onTabKeydown,
+      activateTab,
+      saveFilter,
+      applyFilter,
+      closeAndSaveSetting,
+      resetSettings,
+      onTestPageChange,
+      startDownload,
+      viewLogs,
+      copyLog
     };
   },
   template: setting
@@ -7182,8 +8907,25 @@ ${contentText}
 app.config.compilerOptions.isCustomElement = (tag) => tag.startsWith("mdui-");
 const vm = app.mount(el);
 
+;// ./src/ui/button.html
+// Module
+var button_code = `<div id="button-div" class="nd-button-div">
+  <div v-if="uiObj.type !== 'error'" class="nd-fab-cluster">
+    <button v-if="uiObj.type === 'download' && isSettingSeen" type="button" class="nd-fab nd-fab-small" aria-label="打开下载设置" title="下载设置" @click="openSettings">
+      <svg class="nd-icon"><use href="#nd-i-settings"/></svg>
+    </button>
+    <button type="button" class="nd-fab nd-fab-main" :class="{ 'is-running': running, 'is-jump': uiObj.type === 'jump' }" :aria-label="mainAriaLabel" @click="mainButtonClick">
+      <svg class="nd-icon"><use :href="mainIcon"/></svg>
+      <span class="nd-fab-copy"><span>{{ mainLabel }}</span><small v-if="etaLabel">{{ etaLabel }}</small></span>
+    </button>
+  </div>
+</div>
+`;
+// Exports
+/* harmony default export */ const ui_button = (button_code);
+// EXTERNAL MODULE: ./src/ui/button.less
+var src_ui_button = __webpack_require__("./src/ui/button.less");
 ;// ./src/ui/button.ts
-
 
 
 
@@ -7196,107 +8938,126 @@ const vm = app.mount(el);
 
 const button_style = (0,dom/* createStyle */._r)(src_ui_button/* default */.A, "button-div-style");
 const button_el = (0,dom/* createEl */.a_)('<div id="nd-button"></div>');
+function openPanel(tab) {
+  vm.openSetting(tab);
+}
 const button_app = (0,external_Vue_.createApp)({
-  data() {
+  setup() {
+    const uiObj = (0,external_Vue_.reactive)({ type: "download" });
+    const isSettingSeen = (0,external_Vue_.ref)(GM/* _GM_info */.JX.scriptHandler !== "Greasemonkey");
+    const running = (0,external_Vue_.computed)(() => downloadState/* downloadState */.A.phase === "running");
+    const remaining = (0,external_Vue_.computed)(() => {
+      if (progress.vm.totalChapterNumber > 0) {
+        return progress.vm.remainingChapterNumber;
+      }
+      return downloadState/* downloadState */.A.total;
+    });
+    const mainLabel = (0,external_Vue_.computed)(() => {
+      if (uiObj.type === "jump") {
+        return "\u8DF3\u8F6C";
+      }
+      if (downloadState/* downloadState */.A.phase === "running") {
+        return `\u8FD8\u5269 ${remaining.value} \u7AE0`;
+      }
+      if (downloadState/* downloadState */.A.phase === "done") {
+        return "\u5DF2\u5B8C\u6210";
+      }
+      if (downloadState/* downloadState */.A.phase === "error") {
+        return "\u91CD\u8BD5";
+      }
+      return "\u4E0B\u8F7D";
+    });
+    const etaLabel = (0,external_Vue_.computed)(() => {
+      if (!running.value) {
+        return "";
+      }
+      return progress.vm.etaText || "\u6B63\u5728\u4F30\u7B97";
+    });
+    const mainIcon = (0,external_Vue_.computed)(() => {
+      if (uiObj.type === "jump") {
+        return "#nd-i-chevron";
+      }
+      if (downloadState/* downloadState */.A.phase === "running") {
+        return "#nd-i-clock";
+      }
+      if (downloadState/* downloadState */.A.phase === "done") {
+        return "#nd-i-check-circle";
+      }
+      if (downloadState/* downloadState */.A.phase === "error") {
+        return "#nd-i-warning";
+      }
+      return "#nd-i-download";
+    });
+    const mainAriaLabel = (0,external_Vue_.computed)(() => {
+      if (uiObj.type === "jump") {
+        return "\u8DF3\u8F6C\u5230\u5C0F\u8BF4\u9875\u9762";
+      }
+      if (downloadState/* downloadState */.A.phase === "running") {
+        return `\u4E0B\u8F7D\u4E2D\uFF0C\u8FD8\u5269 ${remaining.value} \u7AE0\uFF0C${etaLabel.value}\u3002\u70B9\u51FB\u67E5\u770B\u8FDB\u5EA6`;
+      }
+      if (downloadState/* downloadState */.A.phase === "done") {
+        return "\u4E0B\u8F7D\u5DF2\u5B8C\u6210\uFF0C\u70B9\u51FB\u67E5\u770B\u7ED3\u679C";
+      }
+      return "\u6253\u5F00\u5C0F\u8BF4\u4E0B\u8F7D\u5668";
+    });
+    (0,external_Vue_.onMounted)(() => {
+      Object.assign(uiObj, getUI()());
+      if (typeof uiObj.isSettingSeen !== "undefined") {
+        isSettingSeen.value = uiObj.isSettingSeen;
+      }
+    });
+    function mainButtonClick() {
+      if (uiObj.type === "jump") {
+        uiObj.jumpFunction?.();
+      } else {
+        openPanel("download");
+      }
+    }
     return {
-      imgStart: src_setting/* iconStart0 */.Og,
-      imgSetting: src_setting/* iconSetting */.w1,
-      imgJump: src_setting/* iconJump */.GM,
-      isSettingSeen: GM/* _GM_info */.JX.scriptHandler !== "Greasemonkey",
-      uiObj: { type: "download" }
+      uiObj,
+      isSettingSeen,
+      running,
+      mainLabel,
+      etaLabel,
+      mainIcon,
+      mainAriaLabel,
+      mainButtonClick,
+      openSettings: () => openPanel("settings")
     };
-  },
-  methods: {
-    startButtonClick() {
-      if (window.downloading) {
-        alert("\u6B63\u5728\u4E0B\u8F7D\u4E2D\uFF0C\u8BF7\u8010\u5FC3\u7B49\u5F85\u2026\u2026");
-        return;
-      }
-      const self = this;
-      self.imgStart = src_setting/* iconStart1 */.HE;
-      async function run() {
-        const ruleClass = await getRule();
-        await ruleClass.run();
-      }
-      run().then(() => {
-        self.imgStart = src_setting/* iconStart0 */.Og;
-      }).catch((error) => loglevel_default().error(error));
-    },
-    settingButtonClick() {
-      vm.openSetting();
-    },
-    jumpButtonClick() {
-      this.uiObj.jumpFunction();
-    }
-  },
-  mounted() {
-    Object.assign(this.uiObj, getUI()());
-    if (typeof this.uiObj.isSettingSeen !== "undefined") {
-      this.isSettingSeen = this.uiObj.isSettingSeen;
-    }
   },
   template: ui_button
 });
 button_app.config.compilerOptions.isCustomElement = (tag) => tag.startsWith("mdui-");
 const button_vm = button_app.mount(button_el);
 
-// EXTERNAL MODULE: ./src/ui/dialog.css
-var dialog = __webpack_require__("./src/ui/dialog.css");
-;// ./src/ui/dialog.html
-// Module
-var dialog_code = `<mdui-dialog v-bind:open="myPrivateStatus" v-bind:headline="dialogTitle" close-on-overlay-click close-on-esc v-on:closed="onDialogClosed(\$event)">
-  <slot></slot>
-  <button slot="header" v-on:click="dialogClose" class="nd-dialog-close" title="关闭">&times;</button>
-</mdui-dialog>
-`;
-// Exports
-/* harmony default export */ const ui_dialog = (dialog_code);
-;// ./src/ui/dialog.ts
+;// ./src/ui/icons.ts
 
 
-
-
-/* harmony default export */ const src_ui_dialog = ((0,external_Vue_.defineCustomElement)({
-  name: "Dialog",
-  props: {
-    dialogTitle: String,
-    status: String
-  },
-  emits: ["dialogclose"],
-  data() {
-    return {
-      myPrivateStatus: this.status === "true"
-    };
-  },
-  methods: {
-    dialogClose() {
-      this.myPrivateStatus = false;
-      this.$emit("dialogclose");
-    },
-    onDialogClosed(event) {
-      if (event && event.target !== event.currentTarget) {
-        return;
-      }
-      this.myPrivateStatus = false;
-      this.$emit("dialogclose");
-    }
-  },
-  mounted() {
-    this.myPrivateStatus = this.status === "true";
-  },
-  watch: {
-    status() {
-      this.myPrivateStatus = this.status === "true";
-    }
-  },
-  template: ui_dialog,
-  styles: [dialog/* default */.A]
-}));
+const iconSprite = (0,dom/* createEl */.a_)(`
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="nd-i-download" viewBox="0 0 24 24"><path d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3ZM5 19h14v2H5v-2Z"/></symbol>
+    <symbol id="nd-i-book" viewBox="0 0 24 24"><path d="M4 3h6c1.2 0 2 .4 2 1.2V21c-.5-.7-1.3-1-2.4-1H4V3Zm16 0h-6c-1.2 0-2 .4-2 1.2V21c.5-.7 1.3-1 2.4-1H20V3ZM6 7h3v2H6V7Zm9 0h3v2h-3V7ZM6 11h3v2H6v-2Zm9 0h3v2h-3v-2Z"/></symbol>
+    <symbol id="nd-i-settings" viewBox="0 0 24 24"><path d="m19.4 13 .1-1-.1-1 2.1-1.6-2-3.4-2.5 1a8 8 0 0 0-1.7-1L15 3.5h-4L10.7 6c-.6.2-1.2.6-1.7 1l-2.5-1-2 3.4L6.6 11l-.1 1 .1 1-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.8 1.7 1l.3 2.5h4l.3-2.5c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.4-2.1-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></symbol>
+    <symbol id="nd-i-close" viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></symbol>
+    <symbol id="nd-i-check" viewBox="0 0 24 24"><path d="m9.2 16.2-4.4-4.4L3.4 13l5.8 5.8L21 7l-1.4-1.4-10.4 10.6Z"/></symbol>
+    <symbol id="nd-i-check-circle" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"/></symbol>
+    <symbol id="nd-i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10h2Zm2 0h6V7a3 3 0 0 0-6 0v3Z"/></symbol>
+    <symbol id="nd-i-warning" viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z"/></symbol>
+    <symbol id="nd-i-chevron" viewBox="0 0 24 24"><path d="m7.4 8.6 4.6 4.6 4.6-4.6L18 10l-6 6-6-6 1.4-1.4Z"/></symbol>
+    <symbol id="nd-i-tune" viewBox="0 0 24 24"><path d="M4 6h7v2H4V6Zm11 0h5v2h-5V6Zm-4-2h2v6h-2V4ZM4 11h3v2H4v-2Zm7 0h9v2h-9v-2Zm-4-2h2v6H7V9Zm-3 7h9v2H4v-2Zm13 0h3v2h-3v-2Zm-4-2h2v6h-2v-6Z"/></symbol>
+    <symbol id="nd-i-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6V2Zm7 2v4h4l-4-4ZM8 12h8v2H8v-2Zm0 4h8v2H8v-2Z"/></symbol>
+    <symbol id="nd-i-filter" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></symbol>
+    <symbol id="nd-i-list" viewBox="0 0 24 24"><path d="M4 5h2v2H4V5Zm4 0h12v2H8V5ZM4 11h2v2H4v-2Zm4 0h12v2H8v-2ZM4 17h2v2H4v-2Zm4 0h12v2H8v-2Z"/></symbol>
+    <symbol id="nd-i-bug" viewBox="0 0 24 24"><path d="m8 3 1.5 2h5L16 3l1.5 1.5L16 7a6 6 0 0 1 1 3h3v2h-3v2h3v2h-3a6 6 0 0 1-10 0H4v-2h3v-2H4v-2h3a6 6 0 0 1 1-3L6.5 4.5 8 3Zm2 7v2h4v-2h-4Z"/></symbol>
+    <symbol id="nd-i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l3.2 3.2-1.4 1.4L11 12.4V7h2Z"/></symbol>
+    <symbol id="nd-i-copy" viewBox="0 0 24 24"><path d="M8 2h12v14h-5v5H3V7h5V2Zm2 5h5v7h3V4h-8v3Zm-5 2v10h8V9H5Z"/></symbol>
+  </defs>
+</svg>
+`);
 
 // EXTERNAL MODULE: ./src/ui/mdui.css
 var ui_mdui = __webpack_require__("./src/ui/mdui.css");
-// EXTERNAL MODULE: ./src/ui/progress.ts + 1 modules
-var progress = __webpack_require__("./src/ui/progress.ts");
 ;// ./src/ui/theme.ts
 
 async function initTheme(shadowHost) {
@@ -7314,6 +9075,10 @@ async function initTheme(shadowHost) {
   };
   updateTheme();
   try {
+    mdui.setColorScheme("#005F67", { target: shadowHost });
+  } catch {
+  }
+  try {
     const color = await extractPagePrimaryColor();
     if (color) {
       mdui.setColorScheme(color, { target: shadowHost });
@@ -7328,7 +9093,8 @@ async function extractPagePrimaryColor() {
     let r, g, b;
     if (colorStr.startsWith("#")) {
       let hex = colorStr.slice(1);
-      if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
+      if (hex.length === 3)
+        hex = hex.split("").map((c) => c + c).join("");
       r = parseInt(hex.substring(0, 2), 16);
       g = parseInt(hex.substring(2, 4), 16);
       b = parseInt(hex.substring(4, 6), 16);
@@ -7350,9 +9116,11 @@ async function extractPagePrimaryColor() {
     const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
     return s > 0.15;
   }
-  const iconLinks = Array.from(document.querySelectorAll(
-    'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], link[rel*="icon"]'
-  ));
+  const iconLinks = Array.from(
+    document.querySelectorAll(
+      'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], link[rel*="icon"]'
+    )
+  );
   for (const link of iconLinks) {
     if (link.href) {
       try {
@@ -7362,10 +9130,12 @@ async function extractPagePrimaryColor() {
       }
     }
   }
-  const coverUrl = document.querySelector('meta[property="og:image"]')?.content || Array.from(document.querySelectorAll("img")).find((img) => {
-    const s = (img.src + img.className + img.alt + img.id).toLowerCase();
-    return s.includes("cover") || s.includes("fengmian") || s.includes("\u5C01\u9762");
-  })?.src;
+  const coverUrl = document.querySelector('meta[property="og:image"]')?.content || Array.from(document.querySelectorAll("img")).find(
+    (img) => {
+      const s = (img.src + img.className + img.alt + img.id).toLowerCase();
+      return s.includes("cover") || s.includes("fengmian") || s.includes("\u5C01\u9762");
+    }
+  )?.src;
   if (coverUrl) {
     try {
       const color = await mdui.getColorFromImage(coverUrl);
@@ -7405,31 +9175,27 @@ async function extractPagePrimaryColor() {
 
 
 
-function register() {
-  customElements.define("dialog-ui", src_ui_dialog);
-}
 function injectMduiStyles(shadowRoot) {
   const styleEl = document.createElement("style");
   styleEl.textContent = ui_mdui/* default */.A;
   shadowRoot.prepend(styleEl);
 }
 async function ui_init() {
-  register();
   const shadowHost = document.createElement("div");
   shadowHost.id = "nd-shadow-host";
   document.body.appendChild(shadowHost);
   const shadowRoot = shadowHost.attachShadow({ mode: "open" });
   injectMduiStyles(shadowRoot);
+  shadowRoot.appendChild(iconSprite);
   shadowRoot.appendChild(button_el);
-  shadowRoot.appendChild(progress.el);
   shadowRoot.appendChild(el);
   shadowRoot.appendChild(button_style);
-  shadowRoot.appendChild(progress/* style */.i);
   shadowRoot.appendChild(setting_style);
+  shadowRoot.appendChild(DownloadPanel_style);
   shadowRoot.appendChild(FilterTab_style);
   shadowRoot.appendChild(style);
   shadowRoot.appendChild(TestUI_style);
-  initTheme(shadowHost);
+  await initTheme(shadowHost);
 }
 
 ;// ./src/bootstrap/top.ts
@@ -12447,7 +14213,7 @@ async function getFrameContentCondition(url, stopCondition, sandboxs) {
   document.body.appendChild(frame);
   return promise;
 }
-async function getFrameContentConditionWithWindow(url, stopCondition, sandboxs) {
+async function getFrameContentConditionWithWindow(url, stopCondition, sandboxs, interval = 1e3) {
   const frame = document.createElement("iframe");
   frame.src = url;
   frame.width = "1";
@@ -12455,24 +14221,45 @@ async function getFrameContentConditionWithWindow(url, stopCondition, sandboxs) 
   sandboxs?.forEach((s) => frame.sandbox.add(s));
   frame.addEventListener("error", (error) => _log__WEBPACK_IMPORTED_MODULE_0___default().error(error));
   _log__WEBPACK_IMPORTED_MODULE_0___default().debug("[debug]getFrameContent:" + url);
+  document.body.appendChild(frame);
   const promise = new Promise((resolve, reject) => {
     if (!frame) {
       reject(new Error("Frame Not Found!"));
     }
     let timerId = 0;
-    const loopFunc = () => {
-      if (stopCondition(frame)) {
-        window.clearInterval(timerId);
-        resolve(frame);
-      }
-    };
-    timerId = window.setInterval(loopFunc, 1e3);
-    setTimeout(() => {
+    let timeoutId = 0;
+    let done = false;
+    const cleanup = () => {
       window.clearInterval(timerId);
+      window.clearTimeout(timeoutId);
+    };
+    const loopFunc = () => {
+      if (done) return true;
+      let ready = false;
+      try {
+        ready = stopCondition(frame);
+      } catch (error) {
+        _log__WEBPACK_IMPORTED_MODULE_0___default().debug(error);
+      }
+      if (ready) {
+        done = true;
+        cleanup();
+        resolve(frame);
+        return true;
+      }
+      return false;
+    };
+    timeoutId = window.setTimeout(() => {
+      if (done) return;
+      done = true;
+      cleanup();
       reject(new Error("Frame Timeout!"));
     }, 30 * 1e3);
+    frame.addEventListener("load", loopFunc);
+    if (!loopFunc()) {
+      timerId = window.setInterval(loopFunc, Math.max(50, interval));
+    }
   });
-  document.body.appendChild(frame);
   return promise;
 }
 
@@ -14938,7 +16725,7 @@ const resetStat = () => {
   return saveData(statData);
 };
 
-// EXTERNAL MODULE: ./src/ui/progress.ts + 1 modules
+// EXTERNAL MODULE: ./src/ui/progress.ts
 var progress = __webpack_require__("./src/ui/progress.ts");
 ;// ./src/rules.ts
 
@@ -15001,7 +16788,9 @@ class BaseRuleClass {
     const sessionCache = SessionMappingCache/* SessionMappingCache */.j.getInstance();
     const sessionId = window.workerId;
     sessionCache.initializeSession(sessionId);
-    loglevel_default().debug(`[run] Initialized session mapping cache for session: ${sessionId}`);
+    loglevel_default().debug(
+      `[run] Initialized session mapping cache for session: ${sessionId}`
+    );
     try {
       await self.preHook();
       await initBook();
@@ -15022,7 +16811,9 @@ class BaseRuleClass {
       self.catchError(error);
     } finally {
       sessionCache.clearSession(sessionId);
-      loglevel_default().debug(`[run] Cleaned up session mapping cache for session: ${sessionId}`);
+      loglevel_default().debug(
+        `[run] Cleaned up session mapping cache for session: ${sessionId}`
+      );
     }
     function initDownload() {
       if (setting/* customDownload */.WZ.value) {
@@ -15141,8 +16932,7 @@ class BaseRuleClass {
     if (self.concurrencyLimit === 1) {
       let chapteri = -1;
       for (const chapter of chapters) {
-        if (chapter.status === main/* Status */.nW.finished)
-          continue;
+        if (chapter.status === main/* Status */.nW.finished) continue;
         if (window.failedCount > 10) {
           if (!window.stopFlag.aborted) {
             window.stopController.abort();
@@ -15160,9 +16950,13 @@ class BaseRuleClass {
         }
         try {
           chapteri++;
-          const nowSleepTime = Math.min(self.maxSleepTime / 2, chapteri * self.sleepTime);
+          const nowSleepTime = Math.min(
+            self.maxSleepTime / 2,
+            chapteri * self.sleepTime
+          );
           await (0,misc/* sleep */.yy)(nowSleepTime + Math.round(Math.random() * nowSleepTime));
           const reqStart = Date.now();
+          progress.vm.currentChapterName = chapter.chapterName ?? "";
           let chapterObj = await chapter.init();
           const reqTime = Date.now() - reqStart;
           progress.vm.updateRequestTime(reqTime);
@@ -15190,10 +16984,10 @@ class BaseRuleClass {
         if (curChapter === void 0) {
           return null;
         }
-        if (curChapter?.status === main/* Status */.nW.finished)
-          return curChapter;
+        if (curChapter?.status === main/* Status */.nW.finished) return curChapter;
         try {
           const reqStart = Date.now();
+          progress.vm.currentChapterName = curChapter.chapterName ?? "";
           let chapterObj = await curChapter.init();
           const reqTime = Date.now() - reqStart;
           progress.vm.updateRequestTime(reqTime);
@@ -28277,22 +30071,144 @@ class po18 extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   Qidian: () => (/* binding */ Qidian)
-/* harmony export */ });
-/* harmony import */ var _lib_attachments__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/attachments.ts");
-/* harmony import */ var _lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/cleanDOM.ts");
-/* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/lib/http.ts");
-/* harmony import */ var _lib_misc__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/lib/misc.ts");
-/* harmony import */ var _lib_dom__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/lib/dom.ts");
-/* harmony import */ var _lib_rule__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/lib/rule.ts");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
-/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_6___default = /*#__PURE__*/__webpack_require__.n(_log__WEBPACK_IMPORTED_MODULE_6__);
-/* harmony import */ var _main_main__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("./src/main/main.ts");
-/* harmony import */ var _main_Chapter__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("./src/main/Chapter.ts");
-/* harmony import */ var _main_Book__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("./src/main/Book.ts");
-/* harmony import */ var _rules__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("./src/rules.ts");
-/* harmony import */ var _lib_decoders_OCRDecoder__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("./src/lib/decoders/OCRDecoder.ts");
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  Qidian: () => (/* binding */ Qidian)
+});
+
+// EXTERNAL MODULE: ./src/lib/attachments.ts + 5 modules
+var attachments = __webpack_require__("./src/lib/attachments.ts");
+// EXTERNAL MODULE: ./src/lib/cleanDOM.ts
+var cleanDOM = __webpack_require__("./src/lib/cleanDOM.ts");
+// EXTERNAL MODULE: ./src/lib/http.ts
+var http = __webpack_require__("./src/lib/http.ts");
+// EXTERNAL MODULE: ./src/lib/misc.ts
+var misc = __webpack_require__("./src/lib/misc.ts");
+// EXTERNAL MODULE: ./src/lib/dom.ts
+var lib_dom = __webpack_require__("./src/lib/dom.ts");
+// EXTERNAL MODULE: ./src/lib/rule.ts
+var rule = __webpack_require__("./src/lib/rule.ts");
+// EXTERNAL MODULE: ./node_modules/loglevel/lib/loglevel.js
+var loglevel = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+var loglevel_default = /*#__PURE__*/__webpack_require__.n(loglevel);
+// EXTERNAL MODULE: ./src/main/main.ts
+var main = __webpack_require__("./src/main/main.ts");
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+// EXTERNAL MODULE: ./src/main/Book.ts + 1 modules
+var Book = __webpack_require__("./src/main/Book.ts");
+// EXTERNAL MODULE: ./src/rules.ts + 12 modules
+var rules = __webpack_require__("./src/rules.ts");
+// EXTERNAL MODULE: ./src/lib/decoders/OCRDecoder.ts + 2 modules
+var OCRDecoder = __webpack_require__("./src/lib/decoders/OCRDecoder.ts");
+;// ./src/rules/special/original/qidianMobile.ts
+
+const QIDIAN_MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+const QIDIAN_FOCK_SCRIPT_URL = "https://imgservices-1252317822.image.myqcloud.com/coco/s08182023/384069db.tg4r2k.js";
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function getQidianMobileChapterUrl(chapterUrl) {
+  const match = chapterUrl.match(/\/chapter\/(\d+)\/(\d+)(?:[/?#]|$)/);
+  if (!match) {
+    return null;
+  }
+  return `https://m.qidian.com/chapter/${match[1]}/${match[2]}/`;
+}
+function parseQidianMobileChapterState(html) {
+  let chapterInfo = null;
+  let userGuid = "";
+  let isLogin = false;
+  const stateMatch = html.match(
+    /<script\b[^>]*\bid=["']vite-plugin-ssr_pageContext["'][^>]*>([\s\S]*?)<\/script>/i
+  );
+  if (stateMatch) {
+    try {
+      const state = JSON.parse(stateMatch[1]);
+      const pageData = isRecord(state) ? state.pageContext?.pageProps?.pageData : null;
+      if (isRecord(pageData) && isRecord(pageData.chapterInfo)) {
+        chapterInfo = pageData.chapterInfo;
+        userGuid = pageData.user?.guid !== void 0 ? String(pageData.user.guid) : "";
+        isLogin = Boolean(pageData.isLogin);
+      }
+    } catch {
+    }
+  }
+  const mainMatch = html.match(
+    /<main\b[^>]*\bid=["']c-\d+["'][^>]*>([\s\S]*?)<\/main>/i
+  );
+  const mainHtml = mainMatch ? mainMatch[1].trim() : "";
+  if (!chapterInfo) {
+    if (!mainHtml) {
+      return null;
+    }
+    chapterInfo = { content: mainHtml };
+  } else if ((typeof chapterInfo.content !== "string" || !chapterInfo.content.trim()) && mainHtml) {
+    chapterInfo = { ...chapterInfo, content: mainHtml };
+  }
+  return { chapterInfo, mainHtml, userGuid, isLogin };
+}
+function isQidianMobileContentUsable(info) {
+  const content = info.content;
+  if (typeof content !== "string" || !content.trim()) {
+    return false;
+  }
+  const isVip = Number(info.vipStatus) === 1;
+  if (isVip && Number(info.isBuy) !== 1 && !Number(info.limitFree)) {
+    return false;
+  }
+  return true;
+}
+function isQidianMobileContentEncrypted(info) {
+  const content = (info.content ?? "").trim();
+  if (!content) {
+    return false;
+  }
+  return !content.startsWith("<");
+}
+function parseQidianFkp(fkp) {
+  if (!fkp) {
+    return null;
+  }
+  try {
+    const decoded = atob(fkp);
+    const match = decoded.match(
+      /onkeyfocus\(\s*["']([^"']+)["']\s*,\s*([^)]*?)\s*\)/
+    );
+    if (!match) {
+      return null;
+    }
+    return {
+      key: match[1],
+      version: match[2].replace(/^["']|["']$/g, "").trim()
+    };
+  } catch {
+    return null;
+  }
+}
+function findQidianFockScriptUrls(html) {
+  const urls = /* @__PURE__ */ new Set();
+  const linkTags = html.match(/<link\b[^>]*>/gi) ?? [];
+  for (const tag of linkTags) {
+    if (!/rel=["']preload["']/i.test(tag) || !/as=["']script["']/i.test(tag)) {
+      continue;
+    }
+    const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+    if (href && /\.js(?:\?|$)/.test(href)) {
+      urls.add(href);
+    }
+  }
+  if (urls.size === 0) {
+    urls.add(QIDIAN_FOCK_SCRIPT_URL);
+  }
+  return [...urls];
+}
+function extractQidianContentText(contentHtml) {
+  return contentHtml.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h[1-6])>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").trim();
+}
+
+;// ./src/rules/special/original/qidian.ts
 
 
 
@@ -28306,28 +30222,37 @@ class po18 extends _rules__WEBPACK_IMPORTED_MODULE_8__/* .BaseRuleClass */ .Q {
 
 
 
+
+const QIDIAN_FRAME_POLL_INTERVAL = 200;
 async function ocrContent(contentMain) {
   try {
     const ownerDoc = contentMain.ownerDocument;
     const ownerWin = ownerDoc?.defaultView;
     if (!ownerWin) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().error("[QidianOCR] No window available for content document");
+      loglevel_default().error("[QidianOCR] No window available for content document");
       return null;
     }
     if (ownerWin.document.fonts) {
-      await ownerWin.document.fonts.ready;
-      _log__WEBPACK_IMPORTED_MODULE_6___default().info("[QidianOCR] Fonts ready in content document");
+      const fontsReady = await Promise.race([
+        ownerWin.document.fonts.ready.then(() => true),
+        (0,misc/* sleep */.yy)(5e3).then(() => false)
+      ]);
+      if (fontsReady) {
+        loglevel_default().info("[QidianOCR] Fonts ready in content document");
+      } else {
+        loglevel_default().warn("[QidianOCR] Fonts still loading after 5s, continue OCR");
+      }
     }
     const contentStyle = ownerWin.getComputedStyle(contentMain);
     const fontFamily = contentStyle.fontFamily || "sans-serif";
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[QidianOCR] Content font-family: ${fontFamily.substring(0, 80)}`);
+    loglevel_default().info(`[QidianOCR] Content font-family: ${fontFamily.substring(0, 80)}`);
     const paragraphs = contentMain.querySelectorAll("p");
     if (paragraphs.length === 0) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().warn("[QidianOCR] No paragraphs found in contentMain");
+      loglevel_default().warn("[QidianOCR] No paragraphs found in contentMain");
       return null;
     }
     const pseudoRules = collectPseudoContentRules(ownerDoc);
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[QidianOCR] Collected ${pseudoRules.length} pseudo content rules`);
+    loglevel_default().info(`[QidianOCR] Collected ${pseudoRules.length} pseudo content rules`);
     const paraTexts = [];
     for (const p of Array.from(paragraphs)) {
       const text = extractRenderedText(p, ownerWin, pseudoRules);
@@ -28339,16 +30264,16 @@ async function ocrContent(contentMain) {
       return code >= 19968 && code <= 40869 || code >= 13312 && code <= 19893;
     });
     if (uniqueChars.length === 0) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().warn("[QidianOCR] No CJK characters found in extracted text");
+      loglevel_default().warn("[QidianOCR] No CJK characters found in extracted text");
       return null;
     }
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[QidianOCR] ${paraTexts.filter((t) => t.trim()).length} paragraphs, ${uniqueChars.length} unique CJK chars`);
+    loglevel_default().info(`[QidianOCR] ${paraTexts.filter((t) => t.trim()).length} paragraphs, ${uniqueChars.length} unique CJK chars`);
     const decodeMap = await buildFontDecodeMap(ownerDoc, ownerWin, fontFamily, uniqueChars);
     if (decodeMap.size === 0) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().error("[QidianOCR] Failed to build font decode map");
+      loglevel_default().error("[QidianOCR] Failed to build font decode map");
       return null;
     }
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[QidianOCR] Decode map: ${decodeMap.size}/${uniqueChars.length} chars mapped`);
+    loglevel_default().info(`[QidianOCR] Decode map: ${decodeMap.size}/${uniqueChars.length} chars mapped`);
     const allDecoded = [];
     for (const text of paraTexts) {
       if (!text.trim()) continue;
@@ -28359,11 +30284,11 @@ async function ocrContent(contentMain) {
       }
     }
     if (allDecoded.length === 0) {
-      _log__WEBPACK_IMPORTED_MODULE_6___default().error("[QidianOCR] No decoded paragraphs produced");
+      loglevel_default().error("[QidianOCR] No decoded paragraphs produced");
       return null;
     }
     const fullText = allDecoded.join("\n");
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[QidianOCR] Decoded: ${fullText.length} chars from ${allDecoded.length} paragraphs`);
+    loglevel_default().info(`[QidianOCR] Decoded: ${fullText.length} chars from ${allDecoded.length} paragraphs`);
     const contentHTML = document.createElement("div");
     for (const line of allDecoded) {
       const pEl = document.createElement("p");
@@ -28372,14 +30297,14 @@ async function ocrContent(contentMain) {
     }
     return { contentText: fullText, contentHTML };
   } catch (e) {
-    _log__WEBPACK_IMPORTED_MODULE_6___default().error(`[QidianOCR] Error: ${e instanceof Error ? `${e.message}
+    loglevel_default().error(`[QidianOCR] Error: ${e instanceof Error ? `${e.message}
 ${e.stack}` : String(e)}`);
     return null;
   }
 }
 async function buildFontDecodeMap(ownerDoc, ownerWin, fontFamily, uniqueChars) {
   const map = /* @__PURE__ */ new Map();
-  const ocrDecoder = new _lib_decoders_OCRDecoder__WEBPACK_IMPORTED_MODULE_11__/* .OCRDecoder */ .T();
+  const ocrDecoder = new OCRDecoder/* OCRDecoder */.T();
   try {
     const BATCH_SIZE = 30;
     const CHAR_SIZE = 48;
@@ -28414,7 +30339,7 @@ async function buildFontDecodeMap(ownerDoc, ownerWin, fontFamily, uniqueChars) {
           map.set(batch[j], ocrChars[j]);
         }
       } else {
-        _log__WEBPACK_IMPORTED_MODULE_6___default().warn(
+        loglevel_default().warn(
           `[QidianFont] Batch ${i}: expected ${batch.length} chars, got ${ocrChars.length}. Falling back to per-char OCR.`
         );
         for (const ch of batch) {
@@ -28426,14 +30351,14 @@ async function buildFontDecodeMap(ownerDoc, ownerWin, fontFamily, uniqueChars) {
         }
       }
       if ((i + BATCH_SIZE) % 150 === 0 || i + BATCH_SIZE >= uniqueChars.length) {
-        _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[QidianFont] Mapping: ${Math.min(i + BATCH_SIZE, uniqueChars.length)}/${uniqueChars.length}`);
+        loglevel_default().info(`[QidianFont] Mapping: ${Math.min(i + BATCH_SIZE, uniqueChars.length)}/${uniqueChars.length}`);
       }
     }
     canvas.width = 0;
     canvas.height = 0;
     return map;
   } catch (e) {
-    _log__WEBPACK_IMPORTED_MODULE_6___default().error(`[QidianFont] Error building decode map: ${e instanceof Error ? e.message : String(e)}`);
+    loglevel_default().error(`[QidianFont] Error building decode map: ${e instanceof Error ? e.message : String(e)}`);
     return map;
   } finally {
     await ocrDecoder.close();
@@ -28746,7 +30671,183 @@ function canvasToUint8Array(canvas) {
   }
   return bytes;
 }
-class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q {
+function getQidianPageWindow() {
+  return typeof unsafeWindow === "undefined" ? window : unsafeWindow;
+}
+function loadQidianScript(url, timeout = 8e3) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.async = true;
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      script.remove();
+      reject(new Error(`Load script timeout: ${url}`));
+    }, timeout);
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      script.remove();
+      reject(new Error(`Load script failed: ${url}`));
+    };
+    document.head.appendChild(script);
+  });
+}
+async function ensureQidianFock(pageWin, mobileHtml) {
+  if (pageWin?.Fock && typeof pageWin.Fock.unlock === "function") {
+    return pageWin.Fock;
+  }
+  for (const url of findQidianFockScriptUrls(mobileHtml)) {
+    try {
+      await loadQidianScript(url);
+    } catch (e) {
+      loglevel_default().warn(
+        `[Qidian] \u52A0\u8F7D Fock \u811A\u672C\u5931\u8D25: ${e instanceof Error ? e.message : String(e)}`
+      );
+      continue;
+    }
+    if (pageWin?.Fock && typeof pageWin.Fock.unlock === "function") {
+      return pageWin.Fock;
+    }
+  }
+  return null;
+}
+async function decryptQidianMobileContent(content, chapterId, fkp, userGuid, mobileHtml) {
+  const pageWin = getQidianPageWindow();
+  const Fock = await ensureQidianFock(pageWin, mobileHtml);
+  if (!Fock) {
+    loglevel_default().warn("[Qidian] \u672A\u627E\u5230 Fock \u89E3\u5BC6\u5E93");
+    return null;
+  }
+  try {
+    Fock.initialize();
+    Fock.setupUserKey(String(userGuid));
+    const fkpData = parseQidianFkp(fkp);
+    if (fkpData) {
+      Fock.addKeypool(fkpData.key, fkpData.version);
+    } else if (fkp && typeof pageWin.eval === "function") {
+      pageWin.eval(atob(fkp));
+    }
+    return await new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        reject(new Error("Fock unlock timeout"));
+      }, 10 * 1e3);
+      Fock.unlock(content, String(chapterId), (code, text) => {
+        window.clearTimeout(timer);
+        if (code === 0 && typeof text === "string") {
+          resolve(text);
+        } else {
+          reject(new Error(`Fock unlock failed: ${code}`));
+        }
+      });
+    });
+  } catch (e) {
+    loglevel_default().warn(
+      `[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u89E3\u5BC6\u5931\u8D25: ${e instanceof Error ? e.message : String(e)}`
+    );
+    return null;
+  }
+}
+async function getQidianMobileChapter(chapterUrl, fallbackChapterName, options) {
+  const mobileUrl = getQidianMobileChapterUrl(chapterUrl);
+  if (!mobileUrl) {
+    return null;
+  }
+  const startedAt = performance.now();
+  const html = await (0,http/* ggetText */.bx)(mobileUrl, void 0, {
+    headers: { "User-Agent": QIDIAN_MOBILE_UA },
+    timeout: 15e3
+  });
+  if (!html) {
+    loglevel_default().warn("[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u9875\u6293\u53D6\u5931\u8D25");
+    return null;
+  }
+  const state = parseQidianMobileChapterState(html);
+  if (!state) {
+    loglevel_default().warn("[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u9875\u672A\u89E3\u6790\u5230\u7AE0\u8282\u6570\u636E");
+    return null;
+  }
+  const info = state.chapterInfo;
+  if (!isQidianMobileContentUsable(info)) {
+    loglevel_default().warn("[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u5185\u5BB9\u4E0D\u53EF\u7528\uFF08\u672A\u8D2D\u4E70\u6216\u8BD5\u8BFB\uFF09");
+    return null;
+  }
+  let contentHtml = info.content ?? "";
+  if (isQidianMobileContentEncrypted(info)) {
+    const chapterId = String(
+      info.chapterId ?? options?.chapterId ?? chapterUrl.match(/\/chapter\/\d+\/(\d+)/)?.[1] ?? ""
+    );
+    const ywguidMatch = document.cookie.match(/(?:^|; )ywguid=([^;]*)/);
+    const userGuid = state.userGuid || (ywguidMatch ? decodeURIComponent(ywguidMatch[1]) : "");
+    const decrypted = await decryptQidianMobileContent(
+      contentHtml,
+      chapterId,
+      info.fkp ?? "",
+      userGuid,
+      html
+    );
+    if (!decrypted) {
+      return null;
+    }
+    contentHtml = decrypted;
+  }
+  if (extractQidianContentText(contentHtml).length < 20) {
+    loglevel_default().warn("[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u6B63\u6587\u8FC7\u77ED\uFF0C\u56DE\u9000\u5230\u7F51\u9875\u7248");
+    return null;
+  }
+  const contentMain = document.createElement("main");
+  contentMain.innerHTML = contentHtml;
+  const { dom, text, images } = await (0,cleanDOM/* cleanDOM */.an)(contentMain, "TM");
+  (0,cleanDOM/* htmlTrim */.is)(dom);
+  const content = document.createElement("div");
+  content.appendChild(dom);
+  (0,lib_dom/* rm2 */.Sf)([/^谷[\u4e00-\u9fa5]{0,1}$/gm], content);
+  let contentText = text;
+  const authorSay = info.authorWords?.content?.trim();
+  if (authorSay) {
+    const authorSayWrap = document.createElement("div");
+    for (const line of authorSay.split(/\r?\n+/)) {
+      if (!line.trim()) continue;
+      const p = document.createElement("p");
+      p.textContent = line;
+      authorSayWrap.appendChild(p);
+    }
+    const {
+      dom: authorDom,
+      text: authorText,
+      images: authorImages
+    } = await (0,cleanDOM/* cleanDOM */.an)(authorSayWrap, "TM");
+    (0,cleanDOM/* htmlTrim */.is)(authorDom);
+    authorDom.className = "authorSay";
+    const hr = document.createElement("hr");
+    content.appendChild(hr);
+    content.appendChild(authorDom);
+    contentText = contentText + "\n\n" + "-".repeat(10) + "\n\n" + authorText;
+    images.push(...authorImages);
+  }
+  const chapterName = info.chapterName?.trim() || fallbackChapterName || "";
+  loglevel_default().info(
+    `[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u63D0\u53D6\u6210\u529F\uFF0C\u7528\u65F6 ${Math.round(performance.now() - startedAt)}ms: ${chapterName}`
+  );
+  return {
+    chapterName,
+    contentRaw: content,
+    contentText,
+    contentHTML: content,
+    contentImages: images,
+    additionalMetadate: null
+  };
+}
+class Qidian extends rules/* BaseRuleClass */.Q {
   constructor() {
     super();
     this.attachmentMode = "TM";
@@ -28771,13 +30872,13 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
     const authorId = document.getElementById("authorId")?.getAttribute("data-authorid");
     const bookname = document.querySelector("#bookName")?.innerText;
     const introDom = document.querySelector("#book-intro-detail");
-    const [introduction, introductionHTML] = await (0,_lib_rule__WEBPACK_IMPORTED_MODULE_5__/* .introDomHandle */ .HV)(introDom);
+    const [introduction, introductionHTML] = await (0,rule/* introDomHandle */.HV)(introDom);
     const additionalMetadate = {};
     const coverUrl = document.querySelector("#bookImg > img").src.slice(0, -5);
     if (coverUrl) {
-      (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
+      (0,attachments/* getAttachment */["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
         additionalMetadate.cover = coverClass;
-      }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_6___default().error(error));
+      }).catch((error) => loglevel_default().error(error));
     }
     additionalMetadate.tags = Array.from(
       document.querySelectorAll("#all-label > a")
@@ -28785,7 +30886,7 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
     const limitFree = Boolean(
       document.querySelector("#bookImg > div.limit-flag")
     );
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[Book]\u9650\u514D\u4E66\u7C4D ${limitFree}`);
+    loglevel_default().info(`[Book]\u9650\u514D\u4E66\u7C4D ${limitFree}`);
     const sections = document.querySelectorAll(
       ".catalog-volume"
     );
@@ -28816,7 +30917,7 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
         } else {
           chapterId = null;
         }
-        const chapter = new _main_Chapter__WEBPACK_IMPORTED_MODULE_8__/* .Chapter */ .I({
+        const chapter = new Chapter/* Chapter */.I({
           bookUrl,
           bookname,
           chapterUrl,
@@ -28848,18 +30949,18 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
           return false;
         };
         if (isVIP) {
-          chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_7__/* .Status */ .nW.aborted;
+          chapter.status = main/* Status */.nW.aborted;
           if (limitFree) {
-            chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_7__/* .Status */ .nW.pending;
+            chapter.status = main/* Status */.nW.pending;
           }
           if (chapter.isPaid) {
-            chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_7__/* .Status */ .nW.pending;
+            chapter.status = main/* Status */.nW.pending;
           }
         }
         chapters.push(chapter);
       }
     }
-    return new _main_Book__WEBPACK_IMPORTED_MODULE_9__/* .Book */ .E({
+    return new Book/* Book */.E({
       bookUrl,
       bookname,
       author,
@@ -28888,13 +30989,13 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
       ".book-info .writer, .book-info > h1:nth-child(1) > span:nth-child(2)"
     ).innerText.replace(/作\s+者:/, "").replace(/\s+著$/, "").trim();
     const introDom = document.querySelector(".book-info-detail .book-intro");
-    const [introduction, introductionHTML] = await (0,_lib_rule__WEBPACK_IMPORTED_MODULE_5__/* .introDomHandle */ .HV)(introDom);
+    const [introduction, introductionHTML] = await (0,rule/* introDomHandle */.HV)(introDom);
     const additionalMetadate = {};
     const coverUrl = document.querySelector("#bookImg > img").src.slice(0, -5);
     if (coverUrl) {
-      (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
+      (0,attachments/* getAttachment */["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
         additionalMetadate.cover = coverClass;
-      }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_6___default().error(error));
+      }).catch((error) => loglevel_default().error(error));
     }
     additionalMetadate.tags = Array.from(
       document.querySelectorAll(".book-info > .tag > a, .tag-wrap > .tags")
@@ -28902,7 +31003,7 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
     const limitFree = Boolean(
       document.querySelector(".book-information .flag")
     );
-    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[Book]\u9650\u514D\u4E66\u7C4D ${limitFree}`);
+    loglevel_default().info(`[Book]\u9650\u514D\u4E66\u7C4D ${limitFree}`);
     const chapters = [];
     const liLength = document.querySelectorAll("#j-catalogWrap li").length;
     const getChapterTotalNumber = () => {
@@ -28912,7 +31013,7 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
       }
     };
     if (!(liLength && getChapterTotalNumber() === liLength)) {
-      await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_3__/* .sleep */ .yy)(3e3);
+      await (0,misc/* sleep */.yy)(3e3);
     }
     const sections = document.querySelectorAll(
       "#j-catalogWrap > .volume-wrap > .volume"
@@ -28943,7 +31044,7 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
         } else {
           chapterId = null;
         }
-        const chapter = new _main_Chapter__WEBPACK_IMPORTED_MODULE_8__/* .Chapter */ .I({
+        const chapter = new Chapter/* Chapter */.I({
           bookUrl,
           bookname,
           chapterUrl,
@@ -28975,18 +31076,18 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
           return false;
         };
         if (isVIP) {
-          chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_7__/* .Status */ .nW.aborted;
+          chapter.status = main/* Status */.nW.aborted;
           if (limitFree) {
-            chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_7__/* .Status */ .nW.pending;
+            chapter.status = main/* Status */.nW.pending;
           }
           if (chapter.isPaid) {
-            chapter.status = _main_main__WEBPACK_IMPORTED_MODULE_7__/* .Status */ .nW.pending;
+            chapter.status = main/* Status */.nW.pending;
           }
         }
         chapters.push(chapter);
       }
     }
-    return new _main_Book__WEBPACK_IMPORTED_MODULE_9__/* .Book */ .E({
+    return new Book/* Book */.E({
       bookUrl,
       bookname,
       author,
@@ -29005,21 +31106,41 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
       contentImages: null,
       additionalMetadate: null
     };
+    try {
+      const mobileChapter = await getQidianMobileChapter(
+        chapterUrl,
+        chapterName,
+        options
+      );
+      if (mobileChapter) {
+        return mobileChapter;
+      }
+    } catch (e) {
+      loglevel_default().warn(
+        `[Qidian] \u624B\u673A\u7248\u7AE0\u8282\u63D0\u53D6\u5F02\u5E38\uFF0C\u56DE\u9000\u5230\u7F51\u9875\u7248: ${e instanceof Error ? e.message : String(e)}`
+      );
+    }
+    loglevel_default().info("[Qidian] \u4F7F\u7528\u4F20\u7EDF\u7F51\u9875\u7248\u7AE0\u8282\u63D0\u53D6");
     async function getChapter() {
       let doc;
       let html = null;
       if (isVIP) {
-        html = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .getFrameContentConditionWithWindow */ .Q2)(chapterUrl, (frame) => {
-          const doc2 = frame.contentWindow?.document ?? null;
-          if (doc2) {
-            return doc2.querySelectorAll(".content-text").length !== 0;
-          } else {
-            return false;
-          }
-        });
+        html = await (0,http/* getFrameContentConditionWithWindow */.Q2)(
+          chapterUrl,
+          (frame) => {
+            const doc2 = frame.contentWindow?.document ?? null;
+            if (doc2) {
+              return doc2.querySelectorAll(".content-text").length !== 0;
+            } else {
+              return false;
+            }
+          },
+          void 0,
+          QIDIAN_FRAME_POLL_INTERVAL
+        );
         doc = html?.contentWindow?.document ?? null;
       } else {
-        doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_2__/* .ggetHtmlDOM */ .pG)(chapterUrl, charset);
+        doc = await (0,http/* ggetHtmlDOM */.pG)(chapterUrl, charset);
       }
       if (doc) {
         chapterName = doc.querySelector("h1.title").innerText.trim();
@@ -29029,13 +31150,13 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
         const content = document.createElement("div");
         let contentText = "";
         const contentMain = doc.querySelector("main");
-        (0,_lib_dom__WEBPACK_IMPORTED_MODULE_4__.rm)("span.review", true, contentMain);
+        (0,lib_dom.rm)("span.review", true, contentMain);
         const authorSayWrap = doc.querySelector(
           "#r-authorSay"
         );
         if (contentMain) {
           if (isVIP) {
-            _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[Qidian] VIP chapter, using rendered-text OCR`);
+            loglevel_default().info(`[Qidian] VIP chapter, using rendered-text OCR`);
             const ocrResult = await ocrContent(contentMain);
             if (ocrResult) {
               contentText = ocrResult.contentText;
@@ -29043,14 +31164,14 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
               if (authorSayWrap) {
                 const authorSay = authorSayWrap.querySelector("div");
                 if (authorSay) {
-                  (0,_lib_dom__WEBPACK_IMPORTED_MODULE_4__.rm)("a.avatar", false, authorSay);
-                  (0,_lib_dom__WEBPACK_IMPORTED_MODULE_4__.rm)("h4", false, authorSay);
+                  (0,lib_dom.rm)("a.avatar", false, authorSay);
+                  (0,lib_dom.rm)("h4", false, authorSay);
                   const {
                     dom: authorDom,
                     text: authorText,
                     images: authorImages
-                  } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .cleanDOM */ .an)(authorSayWrap, "TM");
-                  (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .htmlTrim */ .is)(authorDom);
+                  } = await (0,cleanDOM/* cleanDOM */.an)(authorSayWrap, "TM");
+                  (0,cleanDOM/* htmlTrim */.is)(authorDom);
                   authorDom.className = "authorSay";
                   const hr = document.createElement("hr");
                   content.appendChild(hr);
@@ -29077,24 +31198,24 @@ class Qidian extends _rules__WEBPACK_IMPORTED_MODULE_10__/* .BaseRuleClass */ .Q
                 additionalMetadate: null
               };
             }
-            _log__WEBPACK_IMPORTED_MODULE_6___default().warn("[Qidian] Rendered-text OCR failed, falling back to normal processing");
+            loglevel_default().warn("[Qidian] Rendered-text OCR failed, falling back to normal processing");
           }
-          const { dom, text, images } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .cleanDOM */ .an)(contentMain, "TM");
-          (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .htmlTrim */ .is)(dom);
+          const { dom, text, images } = await (0,cleanDOM/* cleanDOM */.an)(contentMain, "TM");
+          (0,cleanDOM/* htmlTrim */.is)(dom);
           content.appendChild(dom);
-          (0,_lib_dom__WEBPACK_IMPORTED_MODULE_4__/* .rm2 */ .Sf)([/^谷[\u4e00-\u9fa5]{0,1}$/gm], content);
+          (0,lib_dom/* rm2 */.Sf)([/^谷[\u4e00-\u9fa5]{0,1}$/gm], content);
           contentText = contentText + text;
           if (authorSayWrap) {
             const authorSay = authorSayWrap.querySelector("div");
             if (authorSay) {
-              (0,_lib_dom__WEBPACK_IMPORTED_MODULE_4__.rm)("a.avatar", false, authorSay);
-              (0,_lib_dom__WEBPACK_IMPORTED_MODULE_4__.rm)("h4", false, authorSay);
+              (0,lib_dom.rm)("a.avatar", false, authorSay);
+              (0,lib_dom.rm)("h4", false, authorSay);
               const {
                 dom: authorDom,
                 text: authorText,
                 images: authorImages
-              } = await (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .cleanDOM */ .an)(authorSayWrap, "TM");
-              (0,_lib_cleanDOM__WEBPACK_IMPORTED_MODULE_1__/* .htmlTrim */ .is)(authorDom);
+              } = await (0,cleanDOM/* cleanDOM */.an)(authorSayWrap, "TM");
+              (0,cleanDOM/* htmlTrim */.is)(authorDom);
               authorDom.className = "authorSay";
               const hr = document.createElement("hr");
               content.appendChild(hr);
@@ -37833,10 +39954,6 @@ const enableCustomFinishCallback = true;
 const enableCustomChapterFilter = true;
 const enableCustomSaveOptions = true;
 const enableSaveToArchiveOrg = true;
-const iconStart0 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAFYElEQVR4nO2dIUxkORyHP4XD4E6RYNZgUGvWonAnVqxDbbJiNWLNOsQ65Oo1CMQIFAnJJiQIcgY7YhIEbgTJiEkm4USPuyNh3pv2tf33tb9f8kl4fe3H0Pm37xXi50/gHJgBC+C5YB6Bv4AL4CuwH7872skBcI/9oA5lBpwAO1F7p/IcUf5fuy8L4AzYjthPVWYfeMJ+wFLxABxG660K8xv7QcrBWawOqykfsB+YnEzQv4RXOcV+UHJzD+zF6LwaMsF+QCyYo3kBALfYD4YVK+DL8C4cd+6wHwhrfgJbQztyrJEAjhvgj4F9OcrUKMA33Me778/NaLCUXKMA27ivt48BP7vArYU0k1oFAPeRHjrJPQ3u0ZGlZgHATe5+Bv6ecxooGtUuwEuOCVvsugd2vXp0ZGlFAHDL3bOA3zfHzSmqTEsCgNsjcBXwO5e4T5Hq0poA4OYFoWsg1RWNWhTgJZ8ImxdcUdFuo5YFADcvmAZcY0olRaPWBQD313wZcJ0n3Fa6UUcC/JfvAdda4TagjjYS4HWOcF/7fK/5i5FODmvcDzC0eveOsO3xt4xwRVECvJ1t3MMmvtd+AN5HuH62SIDunOC/tLxgREUjCdCf0HnBKFYUJcBm2SNsXnCZqD3RIgE2zzZuidi3PVPcxLLISAD/fMYtDvm0qdht6BIgLIf4zwuWOHmKigQIzy5hhbSiKocSYFi2cFVA3zZ+ytjGztQogMVS7Vf85gVPFLLVrEYBrGbcvlvRJzbNfJ0aBbDc1++7Fd28bFyjAOdRe8g/PlvOfhm18d/UKMCKMjZqHNM/L1hiXCmsUYBn3ILMZ+zX6N/jVgi72mr6KFqtArzwiJtsneE+li3oezLJdNGodgHGgOm3AQlgz03vKCWMBLDnrneUEkYC2CMBGkcCNI4EaBwJ0DgSYEMecE/mbkLIA59NCnCzplElEbqfLvTJXwlQGEN2z+zjv4GzKQFK/xewZPiCTumS6xOgg4cI9xiyZ08CFIIESBwJYI8E6EACJI4EsEcCdCABEkcC2CMBOpAAiSMB7JEAHUiAxJEA9kiADiRA4kgAeyRABxIgcSSAPRKgAwmQOBLAHgnQgQRIHAlgjwToQAIkjgSwRwJ0IAESRwLYYyrA7zWNKgUJkDgSwB4J0IEESBwJYE8zAqxwr0T7webv2Ivxbv2PHtc7xb1qNucDpc0I8DHTPcXIB/yPi5MAHcT4KM+dXH3ThADzXDcUMSHHxEmADr5kuqcYOSJfvzQjwIKCz8/7X3bof8O3BAjkDvtXuPcl5HBICeDB9yx3FpZj8vdHcwKsKOCsnDeyhzvNSwJkYEp5hypfY9MXTQrwjDtJo5ScYNcPzQrwTBmHOx1g+y7BpgV4xJ21Z5Ut8hV8JMAaLpPf5fqcdbRLAmTE4lj1wwHtlQCRyV0l3MHvnF8JkIGcVcLc1T4JsCE5qoQW1T4JsCGpq4RW1b5iBbhe0yhLUlYJS7xfCfAGKaqE3wq4LwngQcxTta2rfRIggDlxqoQlVPskQCAxqoQlVPskwACG7CUspdonAQYQWiUsqdonAQYSUiUsqdonASLgUyUsrdonASKwwj2y1ZcSq30SIBKbVAlLK29LgMh0VQlLrfZJgMi89aRxydU+CRCZOe5g6JfsMo6TwiVARJbABe7r3pgmfRJASAAhAQQSQCABmsdUgKs1jRL5uO0dpYSRAPZMekcpYS7WNErk47R3lBLmx5pGiXyYvi1lDFumaua6f4jS5w77jmiRBa/XM8zyjnHX0sfIkrjPPQzOAeNdTRsbUzbb2ZQ9W7i9dBNghltyjUHrny4r3JtHJ//0b9RH4P8GSxsCzEN/51YAAAAASUVORK5CYII=";
-const iconStart1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAESElEQVR4nO2cLUxcQRSFv4QgEBiSKgQCh6pCouvQlbVVdaRuTFUNoqaqEkktCoVD4HBITBMMosmaVsxu+kL3l3lv7p13z5ccyc68OSf3sLtvHwghhBBCjJM/hRKNowAERwEIjgIQHAUgOApAcBSA4CgAwVEAgqMABEcBCI4CEBwFIDgKQHAUgOAoAMFRAIKjAARHAQiOAhAcBSA4CkBwFIDgKADBUQCCowAERwEIjgIQHAUgOApAcBSA4CgAzkmUm9SqUvHpjYSEvRky35iEvSky35iEvTky35iEvUky35iEvVky35iEvWky35iEvXky35iEvYky35iEvZky35iEvaky35iEvbky35iEvcky35iEvdky35iEveky35iEzA9PQuaHJyHzm2e78O8T7Zhfeq2j4i1wDvyi/GAT/s1P5Gs9J197SN4An4A7hjlgz+a/fM078lm8KXxt92wDp8BPYEL9g/ZoflcT8tmcMrKK6I54TwfueS/NV8SyEe/54D3uoZmK2GTEt2KA5dov5bYiXjvivRthsea6Mq+Ivka8V0NqrlWqahUx1IjfRGeF15DWWCMVrnG2xhpDaLCKqDHiV+ka+ADs9nA9ack6qYfX3yXv9XrJOkOruCIsRvxLPZANOXztRSwhzVkvDbDO4fR1H+asV0trV4SHEf8M/ABOVm22B1Jn3VRhvRPytT1jc7YLK8LTiN/Z/FyLSNT/Vm8HZxVhtYnZiD8oOc3GOcC+Iqou9gx8p86Ib40T8tnUrogqi1wB76k/4ltkh3xWVzQegHvgM7Df6/HEYp98hvc0EoAn8hg7HuAwonNMPtsnnAVggkZ8TboV0cfb9aIRf4ZGvCX7ZA9KKmLjEf8NjXiPHJO92bQiFICRUCUAqgBfVK+AedI/gXVx80/goorQ28BhcPs2cFlF6IOgMpr7IGiRVBHrM5qPguep5vf9rWF1v0DVxbrS18EBvw5epGv6u+fPOx7uGXQXgJnGXBHWt4Q1EYCuhrwptBYebgptNgBd3dBORcxG/A325zaaAMz0G7gA3gFbaxpSgy3yni7Ie7Q+p9EGoKtH4AtwtNqfwTia7uER+/MIF4CuboCPwN5Su/phb7pWKyM+RABmGqoiWh7xoQLQ1SPwlbKKOJq+RssjPmwAurpl/YqYjfhbB/tWAHrWBLjk/9/HzX4XeYnd7yIVgMqa/T7O+neR1jLfgKQASIYy34CkAEiGcvGACKmu5j5DKPJboQha9BZ4Lh4eEiX1o+LnCKoi2tMgTxJVRfjWRiO+FFWEH5k/TVwVUV/mD4ueh4cHTY5ZVUd8KaqI/mQ+4ktRRWwulyO+FFXEcjU14ktRRfxT8yO+lIgVMcoRX8rYP2gKNeJLGVNFhB/xpbRYERrxA+C9IjTiK+KpIjTijbGoCI14hwxdERrxDdFnRWjEN85rKkIjfoSsqgiN+EB0K0IjXgghhBDh+Avri3imoU6g/AAAAABJRU5ErkJggg==";
-const iconSetting = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAIxElEQVR4nO2dW4wWRRbHfzArzAIioFxk4oMKjLgqug9k2UUi3g0YYwKId59UXnaj0ejDamLUxTWi8cEbglFJvL7hLfFuHBGNVxBXjFGZWVC8jIoDOzPLTPtwvk+GoafOqe6qntbpf1LJZKrr1L+quqtOnXOqPqhQoUKFChUqVKhQoUKF8uDvQBIoXVUwdzOGDzYBB44JKOtPAWUFRZkHYFZAWUcHlDUk0ADsJNwUtKsms3Qo6xcwAxgVUN4fgcMCyguGsg5AyPm/jlJOQ0NpAI6KIDM3yjoAIRfgOko5AGVFG+5F9fiUMqcrZT6Ozvp3goOAXtydOT6lXJNS5v9AY2Tuv2mcAKwCfsDdkVscMtqVsiuAA+PQ/+3iNGA9dp3+KYes1wzlfwZuASbm4LxfjrJRcASwGXnD5mJb3A8BnsF/U3WTQ+ZdHnI6gFuBA4xtbEBeljXIVzrTWK4QPMvejfsauA9ZGEekPH8x8BP+nZ8ASxw8lmWQtw041yFzFvJibetX7jlHmUKxAHcDfwQeARYDE4B7lOe11OzgMjeH3Bf7yG4CrgY2KGUW+HVVeIwAPsHeSE270dKnuG0643LK7wReB3qMz28m/QsvDFemkAqduoAngFOwrS0n157vKoBbUuuDQcFEdJUxa+pB3sQrgMkZ+U0GrgFaI3Gspx+BSRk55sJ9GchqaTdwP3BoQJ4jkcV5SwS+9bQyIF8TjkU6K2QjNgGzI3IeAVwGfBOYd/3FOTYi933wauAGPAqMLoj7OOBOwr9ALcCwIhqwyEDmv8Db2LSeFUWQTsFsRKuydG478K3hucWxSTcCXxiILKo9fwhwKWI+6E557vbYhBVMRqa+gaaVF4CLEO+c5cVrJawnbx/800DiddI/xQlIY55AzACD3fl1TEZM1X3XomtI12xeQW//dbGINiGGrBCLUZb5fixwHqIlvY0spt219E3tfyuBpcD+nrKbkI6boTxnUT46avKC42Gl4gS4N0K9zcBqJLLBuiDuREzb0yPwsajfa0JX+hdsC+pJAescBdyGOFKsHd8/dSMWz5COmAsN9fYCc0JVOAy7vb49UMXTgY3GOi3pTeDgALwuxf5CvEVAn/vV2A1pP5PvSziOOJulNrJHWwwDbvSs7w4CBz1cht1K2AmclaGO6cTp/L6D4Psl7Ac86FFHD2LDioKlpOvzaWk3cImH7EbgA6PsPOkdJFLOgjHs62zSXrylHm3OhDOB/xkJ9QCXG+XeZpQZIt1g4NMIvO8hs530cJkomA/sMBLrRY9EaMa2uPUCTwMXILGeo2rpcEQ7edrIqQOYonAajl31/ZJB8BHPBr43kNtqkLXaIKcV+KtB1lz0wK4EuNsg612DnPcIo2FlwlHs66zun9YqMsaih6K34tfIqeiD0IHM8S6sUWS04L/r3gt51aSPkFgcF95V8hfiNmAlyML2lQcvLdIBxByiOdU3KfmtiNqdGSH0VC3o9T0lf76S/wywzk7nV7QgGowLJyr52gDkPvoUYgCmKvmblXwtEvpxDy6+ZbW6Ne5a2wuBppJqlk/N0ZHnZMs0RfZ2pfxopfyuHNyCQdsda2eztPCRPA4OrQM7lfJ/UMrvzsENKOaARpKzfB4/ayE+2jwIMQBdSr4WObZDyc8aFwT6ZusnJX+kkt/twSUVIQagQ8nXOvBzJf9vHlx8y2p1a56tnR5cUhFiAFwHJkAPsvpQyT/Hg0t/aIYxrW5XIDDYdvlOhBgA7S06Usl/WclfgJgXfDEPCY934SUl/89K/n/sdOJgDOJtcmkKqxUZ+6ObItrw07mbkNikvKaItYqMHcCpHryCYgo2Y9UHBlmrDHLasH0J89A7P8EWz7nVIKcbP79HEMzEFqCVIGZmzQEyHbuj51kkvmgaouePrv19MXbnSRf6Bm+SUVaCmMmvV+QFw/HYzND19D42i+GtHjLzpuXGtl6L36GSVcjmLRrOxi8+50Xsh+Aa0deTEGkdun7fF4uwewAT4HnExB4c/8DulE+Ah/A/zjmFuAcqtpItam0+chDDWs+HGetJxXAkxMKnoTeS3QxwDDaPlm9qJd+NKUd78tpEIFPIMCTIyFLpbuxOeBcmYjt07TPtaGYJC6Zid9S7zjN7Yw62xejCgHU2ItELHYZ6B0pdwL/wm/M1nGCodzsR1gHNP5oggauhMQVxoPsMREeNS4xbsl4y1L8sQr00oXeCJTx9BhIK7rtIjUHsQvcisarbkTe8q/b3euQQ+BL0HW4aLCHzC9E7/2MiqqLXGQiknZUajwS2trBnKvuUSHH0GbAcUTVfQLS9tPWiAQlC0Nq/MCZRnyNKI5EoOteh6TIMwnLSv+QW5KTMtNpzlnsoXimC8GIDkW/R7+7pOwgxj6e6sMLAr5c9J3Jcz/WgW0+DIfQx1V7kBM5BBfEfAzwWuA0PFsQdiHNQO0HessuJewHGHMSOH5L3LuREaKFYGYD4QGkLMueG1N+nAQ8Q58W5OSBPMybhZx/JktqQhTDPhR1XAG/gZ8fySVE2XVYUcV1Nwp4ra042cBqOXG1T1JU1UTZdVoxAwvcsROtX0HQanx8ojXPwacB+/cBAycf+H3XTZYV2ZdkG5JBfXd9vRjY8WTvI5ZZsziE3QS79m4Co2o+g32sXddPlg+fYm9g2RMd2Bb8uxeZz9fnkl2SQlyBr2fkp8kYCZyAKx/Z+ZbRojkIxE7k9aw1ytaP1rv6xwL/xM7Td5ZB3k4ecelqLbTfegDj870BCcQrbdFmR5zLTiYhJwHLuzHUg5ClD+Xp6A9uiPqRwILp5oN1RXruW7Afkso95cej/PtCIfmIybcoYr5TppThThxll/P2ATuAz5Zm0Y1HaNQRtwHeZGA1BPEk+dXKgxbZ0KOMXAOL4CA0tEnpQMJQGYEMEmblR1gHYGEFmKQegrGjALwRSS9UPuXmih7CHHzbWZJYOZR0ACDsNlXIBhnIPQMiFuJr/K1SoUKFChQoVKlSoUBr8Ah3QujNKRJdpAAAAAElFTkSuQmCC";
-const iconJump = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAAG6wAABusBTDGeSgAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAeVSURBVHic7VpvTBNpHv6901L+yQU3nCfrByU9IRYrWrCVGkVzgu4ZCSFSMBDJrhcTP+iqMdlcLvFyl7sPftn9diZsiHterpYz8TxuCXsauBNy2VVoXIEIXV2hAYt/WqF/mMGZ6fzugwxXSjudlnYHWJ5kMm+n7/zmeZ55531/7ztDEBF+zKCUJqA01gxQmoDSWDNAaQJKY80ApQkojTUDlCawFNTU1Pzk3LlzzYQQkmiMFW0AABzRarVfXLx40UYISUjLijaA4zjNunXrQK/XWy5dutS5b98+dbwxVrQB4jwmIyMDtm/fXrV3796eQ4cOZcYTY0UbEAqNRgM6na7caDTeP3r0aI7c81aNAQAAaWlpsG3bNr3BYHhYW1v7npxzVpUBAABqtRoKCwu1er1+sK6uLj9W/RVtQLS1DJVKBVu3bn1fr9cPWCyWAqkYK9oAKVAUBVqtNq+kpORRQ0ODLlo9kooVoVOnTv0yOzv7F1J1Yl1XDi+e53++e/fu6uzs7AX1w8sTExPMo0eP9lmtVnt4jKQbQAhJv3z58rDBYJhveuI1pEjKLSd6nsvlYh8+fFhptVp7Qvmm4hFQAUDCqWmqkJ+frykrK+tubGz8IPR4SvqA5brQumHDBpXJZPqyqampTjy2KjvBYDAILMsCwzAQCATA5/OB1+uFqakpAACqsLDQ1tzcfAoAIO7cWQ5S3QIEQYDZ2VngOA6CwSDwPA88z8+XAQDECWKkfVZWFqXVaj9vaGiYTYkByQbP80DTNDAMAwzDAMuyABBZnJRwcY+IMDMz4x8eHuYTNoAQQk6fPn1yYmLi7x0dHb7Q/5baAliWBZqm5zc5d1WOcJGby+V6cevWrY+dTudXCRlACKHOnj17o6ioyPL8+XMGAP6WSBwRgiCAz+cDn88HDMNAMBiUJSYe4YQQCAaD4HQ6v2tra/vY7Xb3ICIdtwFms1l9/vz5DpPJVMXzPLAsqwmvg4goipj7vWAP8K6jCgQCMD09DYFAICJpKcQjnBACLMvCkydPHlit1osMw/Qj4luAODvBAwcOZJrN5i6j0Vienp4OPp8vUjX+7t27nz5+/NgoFSsZmWBWVtZPi4uLj6Snp0u2jtnZWRgaGuq02Wy/EQRhEBF5MYZsAw4fPpxjMpn+W1paqtdoNICIEUkiIksI+UtfX9+SHgs5OHjw4NHi4uIj4Y9CaDkQCEBfX9+f29vbrwCAAxGF0BiyDDh27Nh7ZWVlD0pKSrRpaWnz4qPdJUT0LkWYXFRWVnKi4Ej9gdfrFXp6ej7r7u7+EwCMYgTCMQ2oqanJ37lzZ79er39frVaDIPzfwNCyUiCEAEVR82URr1+/Zru6un53//79LxDRFe18SQNqa2sLdu3a9UCn0+VRFDUveLmkuiKP8DF+cnLS39nZ+cng4OBNRHRLxYhqwPHjx3UGg+GboqKiHACIKH65tADRAEEQYHx8/OXt27cvjI6OdiBixF46FBENsFgspaWlpb1arTYz1jR0y5YtdWfOnNkVSihSWeo/OWW/3/+v1tbWO+FcRQM4joPR0dHvb968ee7Vq1f/QUQ6suSFWGRAfX39/rKysrubN2/WSIlHRMjMzASz2Vw9PT0NDMNEHMfjGa+l9uPj45WEkN3i+B0an2VZcDgc9ra2tgt+v/9BeB3ZBtTX139gNBr/uWnTJlV4Lx9eRkSYmpoCv98fNXGJJSoezF1fFXYMaZqGp0+f3rHZbL8WBGEgdIyXg3kDTpw4Ubdnzx7bxo0bqdBnO5IJHMeBx+MBlmWXJE7u3Y8Gu93+Lcdxf+zt7bUCwEj4GC8HagCAxsbGX5WXl7fk5eWRaOJF0DQNHo8n5kiQzLsf7Ryv1+vo7e29AgCBSGO8HKgtFkvj/v37P8/NzY3Zq79582ZBk0+GqKXEmmvu/rgvHgJqeHiY93g8tJT4YDAILpcL/H7pay21SUvFEpOdZIMaGhrqvHbt2ocOh8MTOoMTEQwG4cWLF8BxXERiSt39ZIFCRJ/T6fyypaWlaWBgYEwUCrBYvBRS8cz/EMZQAACISLvd7n9fvXq1yW63f8uy7ALxUoRCJ0ZSm1g31h4RQRCERVuq0u8FL0YIIWqKovQnT568UlBQUBk+yQjfcxwHIyMjXzEM8zpicIlMMNrxaHXGxsa+7u/vb0VEVpYymVj0Zoi8+9SkqLq6+pMdO3Y0Z2RkLCAWSpDjOLh3795H3d3dHckkFQVvUzHNXpQKI6JACBlpb2///czMjNtkMl3Iyspa1AWLRqhUKg4RXyWb2A+FiJOhuaTiGSHk05mZmTcVFRW/zcnJ0SjRS6cakusBiOgihLTQND1VVVV1Zf369TkAyg5byUbMFSFEdBNC/hoIBKarq6s/y8vL+5lKpYp12oqBrPQKEX3Pnj37x40bNz6anJz8XhCEVXH3AeJ4OYqI9MuXL7uuX7/+4djYmF1OcrQSEFeCjYhv/X7/162tracdDseduXd0y2OBMFHIzeTCsjoKAHQVFRV/yM3NLU4kxnLZEv5EhrzrBNYBABPvKsxyQko+klpJWJVfiMSDNQOUJqA01gxQmoDSWDNAaQJK40dvwP8AKk+/HC2PJW8AAAAASUVORK5CYII=";
 async function getCustomEnableSaveToArchiveOrg() {
   const keyName = "novel-downloader-enableSaveToArchiveOrg";
   const value = await (0,_lib_GM__WEBPACK_IMPORTED_MODULE_0__/* ._GM_getValue */ .er)(keyName);
@@ -37847,7 +39964,7 @@ async function getCustomEnableSaveToArchiveOrg() {
 \u60A8\u662F\u5426\u540C\u610F\u5C06\u5F53\u524D\u4E66\u9875\u5B58\u6863\u81F3\u4E92\u8054\u7F51\u6863\u6848\u9986\uFF08archive.org\uFF09\uFF0C\u4EE5\u5907\u65E5\u540E\uFF08\u88AB\u5220\u9664\u540E\uFF09\u67E5\u770B\uFF1F
 
 \u5982\u60A8\u540C\u610F\uFF0C\u5C0F\u8BF4\u4E0B\u8F7D\u5668\u811A\u672C\u5C06\u4F1A\u53D1\u9001\u5F53\u524D\u4E66\u7C4D\u8BE6\u60C5\u9875URL\u53CA\u76EE\u5F55\u9875URL\uFF08\u5982\u679C\u5B58\u5728\uFF09\u81F3\u5B58\u6863\u670D\u52A1\u540E\u7AEF\u3002
-\u8BE5\u8FC7\u7A0B\u5C06\u4F1A\u641C\u96C6\u5E76\u4E0A\u62A5\u60A8\u5982\u4E0B\u4FE1\u606F\uFF1AIP\u5730\u5740\u3001User-Agent\u3001Referer\u3001\u5F53\u524D\u4E66\u7C4D\u8BE6\u60C5\u9875URL\u3001\u5F53\u524D\u4E66\u7C4D\u76EE\u5F55\u9875URL\uFF08\u5982\u679C\u5B58\u5728\uFF09\u3001\u5F53\u524D\u5C0F\u8BF4\u4E0B\u8F7D\u5668\u811A\u672C\u7248\u672C\u3001\u5F53\u524D\u811A\u672C\u7BA1\u7406\u5668\u7248\u672C\u3002
+\u8BE5\u8FC7\u7A0B\u5C06\u4F1A\u641C\u96C6\u5E76\u4E0A\u62A5\u60A8\u5982\u4E0B\u4FE1\u606F\uFF1AIP\u5730\u5740\u3001User-Agent\u3001Referer\u3001\u5F53\u524D\u4E66\u7C4D\u8BE6\u60C5\u9875URL\u3001\u5F53\u524D\u4E66\u7C4D\u76EE\u5F55\u9875URL\u3001\u5F53\u524D\u5C0F\u8BF4\u4E0B\u8F7D\u5668\u811A\u672C\u7248\u672C\u3001\u5F53\u524D\u811A\u672C\u7BA1\u7406\u5668\u7248\u672C\u3002
 \u9664\u4E0A\u8FF0\u4FE1\u606F\u5916\uFF0C\u4E0D\u4F1A\u641C\u96C6\u60A8\u4EFB\u4F55\u5176\u4ED6\u4FE1\u606F\u3002
 
 \u672C\u5B58\u6863\u529F\u80FD\u4E3A\u4E3B\u4F53\u529F\u80FD\u4EE5\u5916\u7684\u9644\u52A0\u529F\u80FD\uFF0C\u540C\u610F\u4E0E\u5426\u5E76\u4E0D\u5F71\u54CD\u5C0F\u8BF4\u4E0B\u8F7D\u529F\u80FD\u7684\u6B63\u5E38\u4F7F\u7528\u3002`
@@ -37856,12 +39973,13 @@ async function getCustomEnableSaveToArchiveOrg() {
     return v;
   } else {
     try {
-      const v = JSON.parse(value);
-      if (typeof v !== "boolean") {
-        throw new Error("value is not boolean");
+      const result = JSON.parse(value);
+      if (typeof result === "boolean") {
+        return result;
       }
-      return v;
-    } catch (error) {
+      await (0,_lib_GM__WEBPACK_IMPORTED_MODULE_0__/* ._GM_deleteValue */ .JU)(keyName);
+      return false;
+    } catch {
       await (0,_lib_GM__WEBPACK_IMPORTED_MODULE_0__/* ._GM_deleteValue */ .JU)(keyName);
       return false;
     }
@@ -37870,16 +39988,53 @@ async function getCustomEnableSaveToArchiveOrg() {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "Fe", 0, /* binding */ maxSleepTime,
-/* harmony export */   "GM", 0, /* binding */ iconJump,
-/* harmony export */   "HE", 0, /* binding */ iconStart1,
 /* harmony export */   "Jv", 0, /* binding */ TxtDownload,
 /* harmony export */   "Nw", 0, /* binding */ enableDebug,
-/* harmony export */   "Og", 0, /* binding */ iconStart0,
 /* harmony export */   "WZ", 0, /* binding */ customDownload,
 /* harmony export */   "Xl", 0, /* binding */ sleepTime,
 /* harmony export */   "Zz", 0, /* binding */ EpubDownload,
-/* harmony export */   "ri", 0, /* binding */ concurrencyLimit,
-/* harmony export */   "w1", 0, /* binding */ iconSetting
+/* harmony export */   "ri", 0, /* binding */ concurrencyLimit
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ "./src/ui/downloadState.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   r: () => (/* binding */ resetDownloadState)
+/* harmony export */ });
+/* harmony import */ var vue__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("vue");
+/* harmony import */ var vue__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(vue__WEBPACK_IMPORTED_MODULE_0__);
+
+
+const downloadState = (0,vue__WEBPACK_IMPORTED_MODULE_0__.reactive)({
+  phase: "idle",
+  bookname: "",
+  author: "",
+  formats: [],
+  rawExtension: "",
+  total: 0,
+  lastTotal: 0,
+  lastFinished: 0,
+  errorMessage: ""
+});
+function resetDownloadState() {
+  downloadState.phase = "idle";
+  downloadState.bookname = "";
+  downloadState.author = "";
+  downloadState.formats = [];
+  downloadState.rawExtension = "";
+  downloadState.total = 0;
+  downloadState.lastTotal = 0;
+  downloadState.lastFinished = 0;
+  downloadState.errorMessage = "";
+}
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "A", 0, /* binding */ downloadState
 /* harmony export */ ]);
 
 
@@ -37889,154 +40044,181 @@ async function getCustomEnableSaveToArchiveOrg() {
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-
-// EXPORTS
-__webpack_require__.d(__webpack_exports__, {
-  el: () => (/* binding */ el),
-  i: () => (/* binding */ style),
-  vm: () => (/* binding */ vm)
-});
-
-// UNUSED EXPORTS: app
-
-// EXTERNAL MODULE: external "Vue"
-var external_Vue_ = __webpack_require__("vue");
-// EXTERNAL MODULE: ./src/lib/dom.ts
-var dom = __webpack_require__("./src/lib/dom.ts");
-// EXTERNAL MODULE: ./src/ui/progress.css
-var progress = __webpack_require__("./src/ui/progress.css");
-;// ./src/ui/progress.html
-// Module
-var code = `<div>
-  <div v-if="ntProgressSeen" id="nd-progress">
-    <div v-if="chapterProgressSeen" id="chapter-progress-wrapper">
-      <div class="nd-progress-text-container">
-        <span id="chapter-count">下载进度：{{ finishedChapterNumber }} / {{ totalChapterNumber }}</span>
-        <span v-if="etaText" id="chapter-eta">{{ etaText }}</span>
-      </div>
-      <div id="chapter-progress-inner">
-        <div class="nd-progress-bar" v-bind:style="{'--progress': chapterPercent+'%'}" v-bind:title="chapterProgressTitle"></div>
-        <span id="chapter-percent-text">{{ Math.floor(chapterPercent) }}%</span>
-      </div>
-    </div>
-  </div>
-</div>
-`;
-// Exports
-/* harmony default export */ const ui_progress = (code);
-;// ./src/ui/progress.ts
+/* unused harmony exports formatDurationZh, estimateSerialSleepTime */
+/* harmony import */ var vue__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("vue");
+/* harmony import */ var vue__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(vue__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _downloadState__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/ui/downloadState.ts");
 
 
 
-
-
-const style = (0,dom/* createStyle */._r)(progress/* default */.A);
-const el = (0,dom/* createEl */.a_)(`<div id="progress-bar"></div>`);
-function formatETA(ms) {
-  if (!isFinite(ms) || ms < 0) {
+function formatDurationZh(ms) {
+  if (!Number.isFinite(ms) || ms < 0) {
     return "";
   }
-  const totalSeconds = Math.round(ms / 1e3);
-  if (totalSeconds < 1) {
-    return "<1s";
+  if (ms < 1e3) {
+    return "\u4E0D\u5230 1 \u79D2";
   }
+  const totalSeconds = Math.round(ms / 1e3);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor(totalSeconds % 86400 / 3600);
   const minutes = Math.floor(totalSeconds % 3600 / 60);
   const seconds = totalSeconds % 60;
-  const parts = [];
   if (days > 0) {
-    parts.push(`${days}d`);
+    return hours > 0 ? `${days} \u5929 ${hours} \u5C0F\u65F6` : `${days} \u5929`;
   }
   if (hours > 0) {
-    parts.push(`${hours}h`);
+    return minutes > 0 ? `${hours} \u5C0F\u65F6 ${minutes} \u5206\u949F` : `${hours} \u5C0F\u65F6`;
   }
   if (minutes > 0) {
-    parts.push(`${minutes}m`);
+    return `${minutes} \u5206\u949F`;
   }
-  if (seconds > 0 || parts.length === 0) {
-    parts.push(`${seconds}s`);
-  }
-  return parts.join("");
+  return `${seconds} \u79D2`;
 }
 function estimateSerialSleepTime(nextIndex, remainingCount, sleepTime, maxSleepTime) {
   const halfMax = maxSleepTime / 2;
   let total = 0;
-  for (let i = 0; i < remainingCount; i++) {
-    const idx = nextIndex + i;
-    const base = Math.min(halfMax, idx * sleepTime);
+  for (let index = 0; index < remainingCount; index += 1) {
+    const base = Math.min(halfMax, (nextIndex + index) * sleepTime);
     total += base * 1.5;
   }
   return total;
 }
-const app = (0,external_Vue_.createApp)({
-  data() {
-    return {
+const state = (0,vue__WEBPACK_IMPORTED_MODULE_0__.reactive)({
+  totalChapterNumber: 0,
+  finishedChapterNumber: 0,
+  concurrencyLimit: 10,
+  sleepTime: 50,
+  maxSleepTime: 500,
+  totalRequestTime: 0,
+  processedChapterIndex: 0,
+  currentChapterName: ""
+});
+const chapterPercent = (0,vue__WEBPACK_IMPORTED_MODULE_0__.computed)(() => {
+  if (state.totalChapterNumber <= 0 || state.finishedChapterNumber <= 0) {
+    return 0;
+  }
+  return Math.min(
+    100,
+    state.finishedChapterNumber / state.totalChapterNumber * 100
+  );
+});
+const remainingChapterNumber = (0,vue__WEBPACK_IMPORTED_MODULE_0__.computed)(() => {
+  const total = state.totalChapterNumber > 0 ? state.totalChapterNumber : _downloadState__WEBPACK_IMPORTED_MODULE_1__/* .downloadState */ .A.total;
+  return Math.max(0, total - state.finishedChapterNumber);
+});
+const chapterProgressSeen = (0,vue__WEBPACK_IMPORTED_MODULE_0__.computed)(() => chapterPercent.value !== 0);
+const etaText = (0,vue__WEBPACK_IMPORTED_MODULE_0__.computed)(() => {
+  if (state.finishedChapterNumber < 1 || state.totalRequestTime <= 0 || remainingChapterNumber.value === 0) {
+    return "";
+  }
+  const averageRequestTime = state.totalRequestTime / state.finishedChapterNumber;
+  let estimate;
+  if (state.concurrencyLimit <= 1) {
+    const requestEta = averageRequestTime * remainingChapterNumber.value;
+    const sleepEta = estimateSerialSleepTime(
+      state.processedChapterIndex,
+      remainingChapterNumber.value,
+      state.sleepTime,
+      state.maxSleepTime
+    );
+    estimate = requestEta + sleepEta;
+  } else {
+    estimate = averageRequestTime * remainingChapterNumber.value / state.concurrencyLimit;
+  }
+  const duration = formatDurationZh(estimate);
+  return duration ? `\u7EA6 ${duration}` : "";
+});
+const vm = {
+  get totalChapterNumber() {
+    return state.totalChapterNumber;
+  },
+  set totalChapterNumber(value) {
+    state.totalChapterNumber = value;
+  },
+  get finishedChapterNumber() {
+    return state.finishedChapterNumber;
+  },
+  set finishedChapterNumber(value) {
+    state.finishedChapterNumber = value;
+  },
+  get concurrencyLimit() {
+    return state.concurrencyLimit;
+  },
+  set concurrencyLimit(value) {
+    state.concurrencyLimit = value;
+  },
+  get sleepTime() {
+    return state.sleepTime;
+  },
+  set sleepTime(value) {
+    state.sleepTime = value;
+  },
+  get maxSleepTime() {
+    return state.maxSleepTime;
+  },
+  set maxSleepTime(value) {
+    state.maxSleepTime = value;
+  },
+  get totalRequestTime() {
+    return state.totalRequestTime;
+  },
+  set totalRequestTime(value) {
+    state.totalRequestTime = value;
+  },
+  get processedChapterIndex() {
+    return state.processedChapterIndex;
+  },
+  set processedChapterIndex(value) {
+    state.processedChapterIndex = value;
+  },
+  get currentChapterName() {
+    return state.currentChapterName;
+  },
+  set currentChapterName(value) {
+    state.currentChapterName = value;
+  },
+  get chapterPercent() {
+    return chapterPercent.value;
+  },
+  get chapterProgressSeen() {
+    return chapterProgressSeen.value;
+  },
+  get ntProgressSeen() {
+    return chapterProgressSeen.value;
+  },
+  get chapterProgressTitle() {
+    return `\u7AE0\u8282\uFF1A${state.finishedChapterNumber}/${state.totalChapterNumber}`;
+  },
+  get remainingChapterNumber() {
+    return remainingChapterNumber.value;
+  },
+  get etaText() {
+    return etaText.value;
+  },
+  updateRequestTime(ms) {
+    if (Number.isFinite(ms) && ms >= 0) {
+      state.totalRequestTime += ms;
+    }
+  },
+  reset() {
+    _downloadState__WEBPACK_IMPORTED_MODULE_1__/* .downloadState */ .A.lastTotal = state.totalChapterNumber;
+    _downloadState__WEBPACK_IMPORTED_MODULE_1__/* .downloadState */ .A.lastFinished = state.finishedChapterNumber;
+    Object.assign(state, {
       totalChapterNumber: 0,
       finishedChapterNumber: 0,
       concurrencyLimit: 10,
       sleepTime: 50,
       maxSleepTime: 500,
       totalRequestTime: 0,
-      processedChapterIndex: 0
-    };
-  },
-  computed: {
-    chapterPercent() {
-      if (this.totalChapterNumber !== 0 && this.finishedChapterNumber !== 0) {
-        return this.finishedChapterNumber / this.totalChapterNumber * 100;
-      } else {
-        return 0;
-      }
-    },
-    chapterProgressSeen() {
-      return this.chapterPercent !== 0;
-    },
-    ntProgressSeen() {
-      return !!(this.chapterProgressSeen || this.zipProgressSeen);
-    },
-    chapterProgressTitle() {
-      return `\u7AE0\u8282\uFF1A${this.finishedChapterNumber}/${this.totalChapterNumber}`;
-    },
-    etaText() {
-      if (this.finishedChapterNumber < 1 || this.totalRequestTime <= 0 || this.totalChapterNumber <= this.finishedChapterNumber) {
-        return "";
-      }
-      const remaining = this.totalChapterNumber - this.finishedChapterNumber;
-      const avgRequestTime = this.totalRequestTime / this.finishedChapterNumber;
-      if (this.concurrencyLimit <= 1) {
-        const requestEta = avgRequestTime * remaining;
-        const sleepEta = estimateSerialSleepTime(
-          this.processedChapterIndex,
-          remaining,
-          this.sleepTime,
-          this.maxSleepTime
-        );
-        return "~" + formatETA(requestEta + sleepEta);
-      } else {
-        const requestEta = avgRequestTime * remaining / this.concurrencyLimit;
-        return "~" + formatETA(requestEta);
-      }
-    }
-  },
-  methods: {
-    updateRequestTime(ms) {
-      this.totalRequestTime += ms;
-    },
-    reset() {
-      this.totalChapterNumber = 0;
-      this.finishedChapterNumber = 0;
-      this.concurrencyLimit = 10;
-      this.sleepTime = 50;
-      this.maxSleepTime = 500;
-      this.totalRequestTime = 0;
-      this.processedChapterIndex = 0;
-    }
-  },
-  template: ui_progress
-});
-app.config.compilerOptions.isCustomElement = (tag) => tag.startsWith("mdui-");
-const vm = app.mount(el);
+      processedChapterIndex: 0,
+      currentChapterName: ""
+    });
+  }
+};
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "vm", 0, /* binding */ vm
+/* harmony export */ ]);
 
 
 /***/ },
