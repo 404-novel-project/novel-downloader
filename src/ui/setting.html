@@ -69,7 +69,7 @@
         @adjust-settings="activateTab('settings')"
         @background="closePanel(true)"
         @view-logs="viewLogs"
-      />
+      ></download-panel>
 
       <section
         v-if="openStatus === 'true' && setting.currentTab === 'chapters'"
@@ -79,7 +79,10 @@
       >
         <div class="nd-view-scroller">
           <div class="nd-view">
-            <filter-tab :key="filterResetKey" @filterupdate="saveFilter" />
+            <filter-tab
+              :key="filterResetKey"
+              @filterupdate="saveFilter"
+            ></filter-tab>
           </div>
         </div>
         <footer class="nd-panel-footer">
@@ -247,8 +250,8 @@
             </p>
             <test-ui
               v-if="setting.enableTestPage && diagnosticTab === 'test'"
-            />
-            <log-ui v-else />
+            ></test-ui>
+            <log-ui v-else></log-ui>
           </div>
         </div>
         <footer class="nd-panel-footer">
