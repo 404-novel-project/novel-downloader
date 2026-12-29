@@ -1,0 +1,3042 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>小说下载器 · Material 3 Expressive 界面方案</title>
+    <style>
+      :root {
+        font-family:
+          "Roboto Flex", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI",
+          system-ui, sans-serif;
+        color: #17201f;
+        background: #edf2f1;
+        font-synthesis: none;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+        overflow: hidden;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button,
+      a,
+      input,
+      select,
+      summary {
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #825500;
+        outline-offset: 3px;
+      }
+      .svg-defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+      .icon {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 auto;
+        fill: currentColor;
+      }
+
+      /* 原型工具栏不属于最终用户脚本界面。 */
+      .demo-bar {
+        z-index: 10;
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 20px;
+        min-height: 66px;
+        padding: calc(10px + env(safe-area-inset-top)) 20px 10px;
+        background: #f8fbfa;
+        border-bottom: 1px solid #dce5e3;
+      }
+      .demo-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 0 0 auto;
+      }
+      .demo-mark {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 14px 14px 6px 14px;
+        color: #002022;
+        background: #9cecf0;
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .demo-brand strong,
+      .demo-brand small {
+        display: block;
+      }
+      .demo-brand strong {
+        font-size: 14px;
+      }
+      .demo-brand small {
+        margin-top: 2px;
+        color: #61706e;
+        font-size: 11px;
+      }
+      .demo-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .demo-controls::-webkit-scrollbar {
+        display: none;
+      }
+      .demo-group {
+        display: flex;
+        padding: 3px;
+        background: #e7eeec;
+        border-radius: 999px;
+      }
+      .demo-group button,
+      .demo-action {
+        min-height: 36px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: 999px;
+        color: #43514f;
+        background: transparent;
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .demo-group button[aria-pressed="true"] {
+        color: #002022;
+        background: #9cecf0;
+      }
+      .demo-action {
+        border: 1px solid #cbd6d4;
+        background: #f8fbfa;
+      }
+      .demo-action:hover,
+      .demo-group button:hover {
+        filter: brightness(0.97);
+      }
+
+      .stage {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 18px;
+      }
+      .device {
+        /* M3 角色色板：墨青为主，紫丁香与琥珀仅用于强调。 */
+        --primary: #005f67;
+        --on-primary: #ffffff;
+        --primary-container: #9cecf0;
+        --on-primary-container: #002022;
+        --secondary-container: #f1daff;
+        --on-secondary-container: #251331;
+        --tertiary-container: #ffdea8;
+        --on-tertiary-container: #2a1700;
+        --surface: #f6faf9;
+        --surface-low: #eff4f3;
+        --surface-container: #e8eeed;
+        --surface-high: #e2e9e8;
+        --surface-highest: #dce3e2;
+        --on-surface: #151d1d;
+        --on-surface-variant: #3d4949;
+        --outline: #6e7979;
+        --outline-variant: #bcc8c7;
+        --error: #ba1a1a;
+        --error-container: #ffdad6;
+        --on-error-container: #410002;
+        --inverse-surface: #2a3232;
+        --inverse-on-surface: #ecf2f1;
+        --shadow: rgba(0, 35, 37, 0.22);
+        position: relative;
+        container: preview / inline-size;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        color: var(--on-surface);
+        background: var(--surface-low);
+        border: 1px solid #d4dfdd;
+        border-radius: 28px;
+        box-shadow: 0 16px 50px rgba(33, 52, 50, 0.12);
+        color-scheme: light;
+        isolation: isolate;
+      }
+      .device[data-theme="dark"] {
+        --primary: #83d4d9;
+        --on-primary: #00373b;
+        --primary-container: #005157;
+        --on-primary-container: #9cecf0;
+        --secondary-container: #4e3a5d;
+        --on-secondary-container: #f1daff;
+        --tertiary-container: #624000;
+        --on-tertiary-container: #ffdea8;
+        --surface: #0d1515;
+        --surface-low: #151d1d;
+        --surface-container: #192222;
+        --surface-high: #232c2c;
+        --surface-highest: #2e3737;
+        --on-surface: #dce4e3;
+        --on-surface-variant: #bcc8c7;
+        --outline: #869392;
+        --outline-variant: #3d4949;
+        --error: #ffb4ab;
+        --error-container: #93000a;
+        --on-error-container: #ffdad6;
+        --inverse-surface: #dce4e3;
+        --inverse-on-surface: #192222;
+        --shadow: rgba(0, 0, 0, 0.56);
+        color-scheme: dark;
+      }
+      .device.mobile-preview {
+        width: 390px;
+        max-width: 100%;
+        max-height: 844px;
+        border: 6px solid #263230;
+        border-radius: 40px;
+      }
+
+      /* 模拟宿主小说页面，用来检查遮挡关系。 */
+      .host-page {
+        height: 100%;
+        overflow: hidden;
+        color: #26302f;
+        background: #fff;
+      }
+      .host-nav {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        height: 64px;
+        padding: 0 6%;
+        border-bottom: 1px solid #e8eceb;
+        font-size: 13px;
+      }
+      .host-logo {
+        margin-right: auto;
+        color: #405654;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      .host-article {
+        width: min(680px, 86%);
+        margin: 44px auto;
+      }
+      .host-kicker {
+        color: #73817f;
+        font-size: 12px;
+      }
+      .host-article h1 {
+        margin: 12px 0 8px;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        font-size: clamp(28px, 4cqw, 42px);
+        font-weight: 600;
+      }
+      .host-byline {
+        color: #7a8684;
+        font-size: 13px;
+      }
+      .host-rule {
+        width: 54px;
+        height: 4px;
+        margin: 28px 0;
+        border-radius: 4px;
+        background: #a9c6c3;
+      }
+      .host-article p {
+        color: #4d5856;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        font-size: 16px;
+        line-height: 2;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        border: 0;
+        background: rgba(5, 19, 19, 0.42);
+        cursor: default;
+      }
+      .panel {
+        position: absolute;
+        z-index: 3;
+        top: 50%;
+        left: 50%;
+        display: flex;
+        flex-direction: column;
+        width: min(760px, calc(100% - 48px));
+        height: min(740px, calc(100% - 48px));
+        overflow: hidden;
+        transform: translate(-50%, -50%);
+        border-radius: 36px;
+        background: var(--surface);
+        box-shadow: 0 24px 70px var(--shadow);
+        animation: dialog-in 360ms cubic-bezier(0.2, 0, 0, 1) both;
+      }
+      @keyframes dialog-in {
+        from {
+          opacity: 0;
+          transform: translate(-50%, -47%) scale(0.94);
+        }
+        to {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+      }
+      .grab-handle {
+        display: none;
+      }
+      .panel-header {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 12px;
+        padding: 22px 22px 14px 24px;
+      }
+      .app-symbol {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 17px 17px 7px 17px;
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+      }
+      .app-symbol .icon {
+        width: 26px;
+        height: 26px;
+      }
+      .panel-heading {
+        min-width: 0;
+      }
+      .panel-heading h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .recognised {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 0 0;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+      }
+      .recognised::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .header-actions {
+        display: flex;
+        gap: 4px;
+        margin-left: auto;
+      }
+      .icon-button {
+        display: inline-grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        color: var(--on-surface-variant);
+        background: transparent;
+      }
+      .icon-button:hover {
+        background: var(--surface-high);
+      }
+      .icon-button:active {
+        border-radius: 15px;
+      }
+
+      .primary-tabs {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 4px;
+        margin: 0 24px 4px;
+        padding: 4px;
+        border-radius: 999px;
+        background: var(--surface-container);
+      }
+      .tab {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 0;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        color: var(--on-surface-variant);
+        background: transparent;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition:
+          background 180ms ease,
+          color 180ms ease,
+          border-radius 180ms ease;
+      }
+      .tab .icon {
+        width: 19px;
+        height: 19px;
+      }
+      .tab[aria-selected="true"] {
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+      }
+      .tab:active {
+        border-radius: 14px;
+      }
+      .view-scroller {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--outline-variant) transparent;
+        -webkit-overflow-scrolling: touch;
+      }
+      .view {
+        padding: 20px 24px 28px;
+      }
+      .section-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 650;
+      }
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 24px 0 12px;
+      }
+      .section-heading:first-child {
+        margin-top: 0;
+      }
+      .section-value {
+        color: var(--on-surface-variant);
+        font-size: 12px;
+      }
+      .muted {
+        color: var(--on-surface-variant);
+      }
+
+      /* 下载摘要：唯一的高饱和视觉区域。 */
+      .book-hero {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr) 112px;
+        align-items: center;
+        gap: 18px;
+        padding: 20px;
+        border-radius: 32px 32px 32px 12px;
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+      }
+      .book-cover {
+        display: grid;
+        place-items: center;
+        width: 82px;
+        height: 110px;
+        padding: 10px;
+        border-radius: 8px 22px 8px 22px;
+        color: #e9ffff;
+        background: #07474c;
+        box-shadow: 5px 6px 0 rgba(0, 32, 34, 0.14);
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        font-size: 17px;
+        line-height: 1.5;
+        text-align: center;
+      }
+      .book-info {
+        min-width: 0;
+      }
+      .book-info h3 {
+        margin: 0 0 8px;
+        font-size: 23px;
+        line-height: 1.25;
+        letter-spacing: -0.03em;
+      }
+      .book-author {
+        margin: 0 0 14px;
+        font-size: 13px;
+        opacity: 0.8;
+      }
+      .book-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .count-shape {
+        display: grid;
+        place-content: center;
+        width: 108px;
+        height: 108px;
+        transform: rotate(-5deg);
+        border-radius: 46% 54% 38% 62% / 56% 38% 62% 44%;
+        color: var(--on-tertiary-container);
+        background: var(--tertiary-container);
+        text-align: center;
+      }
+      .count-shape > * {
+        transform: rotate(5deg);
+      }
+      .count-shape strong {
+        display: block;
+        font-size: 38px;
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .count-shape span {
+        display: block;
+        margin-top: 6px;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .format-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .format-option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+        padding: 10px 16px;
+        border: 1px solid var(--outline-variant);
+        border-radius: 20px;
+        color: var(--on-surface);
+        background: transparent;
+        text-align: left;
+        transition:
+          border-radius 180ms ease,
+          background 180ms ease;
+      }
+      .format-option[aria-pressed="true"] {
+        border-color: transparent;
+        color: var(--on-secondary-container);
+        background: var(--secondary-container);
+      }
+      .format-option:active {
+        border-radius: 12px;
+      }
+      .format-icon {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 13px;
+        background: var(--surface-high);
+      }
+      .format-option[aria-pressed="true"] .format-icon {
+        background: rgba(255, 255, 255, 0.24);
+      }
+      .format-copy {
+        min-width: 0;
+      }
+      .format-copy strong,
+      .format-copy small {
+        display: block;
+      }
+      .format-copy strong {
+        font-size: 15px;
+      }
+      .format-copy small {
+        margin-top: 3px;
+        color: var(--on-surface-variant);
+        font-size: 11px;
+      }
+      .format-option[aria-pressed="true"] small {
+        color: inherit;
+        opacity: 0.75;
+      }
+      .format-check {
+        margin-left: auto;
+        opacity: 0;
+      }
+      .format-option[aria-pressed="true"] .format-check {
+        opacity: 1;
+      }
+
+      .list-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 68px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--outline-variant);
+      }
+      .list-row > .row-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 15px;
+        color: var(--on-surface-variant);
+        background: var(--surface-container);
+      }
+      .row-copy {
+        min-width: 0;
+      }
+      .row-copy strong,
+      .row-copy small {
+        display: block;
+      }
+      .row-copy strong {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .row-copy small {
+        margin-top: 5px;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .row-action {
+        margin-left: auto;
+      }
+      .text-button {
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        color: var(--primary);
+        background: transparent;
+        font-size: 13px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .text-button:hover {
+        background: var(--surface-container);
+      }
+      .hint {
+        margin: 14px 2px 0;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .disclosure {
+        margin-top: 16px;
+        border-radius: 20px;
+        background: var(--surface-low);
+      }
+      .disclosure summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 60px;
+        padding: 10px 16px;
+        border-radius: 20px;
+        cursor: pointer;
+        list-style: none;
+      }
+      .disclosure summary::-webkit-details-marker {
+        display: none;
+      }
+      .disclosure summary .chevron {
+        margin-left: auto;
+        transition: transform 200ms ease;
+      }
+      .disclosure[open] summary .chevron {
+        transform: rotate(180deg);
+      }
+      .disclosure-body {
+        padding: 4px 16px 18px;
+      }
+
+      .field-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .field {
+        display: block;
+        min-width: 0;
+      }
+      .field-label {
+        display: block;
+        margin: 0 0 7px 3px;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+      }
+      .field input,
+      .field select,
+      .preview-input input {
+        width: 100%;
+        height: 54px;
+        padding: 0 14px;
+        border: 1px solid var(--outline);
+        border-radius: 16px;
+        color: var(--on-surface);
+        background: var(--surface);
+      }
+      .field input:focus,
+      .field select:focus,
+      .preview-input input:focus {
+        border-color: var(--primary);
+      }
+      .field-help {
+        margin: 8px 3px 0;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .wide-field {
+        margin-top: 14px;
+      }
+
+      .panel-footer {
+        flex: 0 0 auto;
+        padding: 14px 24px 20px;
+        border-top: 1px solid var(--outline-variant);
+        background: var(--surface);
+      }
+      .footer-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .footer-note {
+        margin-right: auto;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 52px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 650;
+        white-space: nowrap;
+        transition:
+          border-radius 160ms ease,
+          transform 160ms ease,
+          filter 160ms ease;
+      }
+      .btn:hover {
+        filter: brightness(0.96);
+      }
+      .btn:active {
+        transform: scale(0.98);
+        border-radius: 16px;
+      }
+      .btn-primary {
+        color: var(--on-primary);
+        background: var(--primary);
+      }
+      .btn-tonal {
+        color: var(--on-secondary-container);
+        background: var(--secondary-container);
+      }
+      .btn-outline {
+        border: 1px solid var(--outline);
+        color: var(--primary);
+        background: transparent;
+      }
+      .btn-text {
+        padding: 0 14px;
+        color: var(--primary);
+        background: transparent;
+      }
+      .btn-large {
+        min-height: 58px;
+        padding: 0 28px;
+        font-size: 16px;
+      }
+
+      /* 运行状态使用 M3 Expressive 波形进度指示器。 */
+      .progress-state {
+        padding-top: 12px;
+      }
+      .progress-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .progress-heading h3 {
+        margin: 0 0 6px;
+        font-size: 22px;
+      }
+      .progress-heading p {
+        margin: 0;
+        color: var(--on-surface-variant);
+        font-size: 13px;
+      }
+      .progress-percent {
+        color: var(--primary);
+        font-size: clamp(52px, 9cqw, 76px);
+        font-weight: 700;
+        line-height: 0.95;
+        letter-spacing: -0.07em;
+        font-variant-numeric: tabular-nums;
+      }
+      .progress-percent small {
+        margin-left: 3px;
+        font-size: 0.35em;
+        letter-spacing: 0;
+      }
+      .wave-progress {
+        display: block;
+        width: 100%;
+        height: 30px;
+        margin: 28px 0 20px;
+        overflow: visible;
+      }
+      .wave-progress path {
+        fill: none;
+        stroke-width: 6;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+      }
+      .wave-track {
+        stroke: var(--surface-highest);
+      }
+      .wave-value {
+        stroke: var(--primary);
+        transition: stroke-dasharray 500ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      .progress-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 0 0 24px;
+      }
+      .stat {
+        padding-left: 12px;
+        border-left: 3px solid var(--outline-variant);
+      }
+      .stat dt {
+        color: var(--on-surface-variant);
+        font-size: 11px;
+      }
+      .stat dd {
+        margin: 5px 0 0;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      .current-chapter {
+        padding: 16px 18px;
+        border-radius: 22px 22px 22px 8px;
+        background: var(--surface-container);
+      }
+      .current-chapter small,
+      .current-chapter strong {
+        display: block;
+      }
+      .current-chapter small {
+        margin-bottom: 6px;
+        color: var(--on-surface-variant);
+        font-size: 11px;
+      }
+      .current-chapter strong {
+        overflow: hidden;
+        font-size: 14px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .done-banner {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 24px;
+        border-radius: 32px 32px 12px 32px;
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+      }
+      .done-shape {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 72px;
+        height: 72px;
+        border-radius: 42% 58% 62% 38% / 52% 42% 58% 48%;
+        color: var(--on-tertiary-container);
+        background: var(--tertiary-container);
+      }
+      .done-shape .icon {
+        width: 34px;
+        height: 34px;
+      }
+      .done-banner h3 {
+        margin: 0 0 7px;
+        font-size: 23px;
+      }
+      .done-banner p {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .file-list {
+        margin-top: 22px;
+      }
+      .file-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 66px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--outline-variant);
+      }
+      .file-row .file-name {
+        min-width: 0;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .file-row small {
+        margin-left: auto;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .file-row > .icon:last-child {
+        color: var(--primary);
+      }
+
+      /* 章节筛选：状态不只靠颜色区分。 */
+      .filter-grid {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 12px;
+      }
+      .switch-row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 68px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--outline-variant);
+        cursor: pointer;
+      }
+      .switch-copy {
+        min-width: 0;
+      }
+      .switch-copy strong,
+      .switch-copy small {
+        display: block;
+      }
+      .switch-copy strong {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .switch-copy small {
+        margin-top: 5px;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .switch-control {
+        position: relative;
+        flex: 0 0 auto;
+        width: 52px;
+        height: 32px;
+        margin-left: auto;
+      }
+      .switch-control input {
+        position: absolute;
+        z-index: 2;
+        inset: -9px -4px;
+        width: 60px;
+        height: 50px;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .switch-track {
+        position: absolute;
+        inset: 0;
+        border: 2px solid var(--outline);
+        border-radius: 999px;
+        background: var(--surface-high);
+        transition:
+          background 180ms ease,
+          border-color 180ms ease;
+      }
+      .switch-thumb {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--outline);
+        transition: all 220ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      .switch-control input:checked + .switch-track {
+        border-color: var(--primary);
+        background: var(--primary);
+      }
+      .switch-control input:checked + .switch-track .switch-thumb {
+        top: 4px;
+        left: 24px;
+        width: 24px;
+        height: 24px;
+        background: var(--on-primary);
+      }
+      .switch-control input:focus-visible + .switch-track {
+        outline: 3px solid var(--tertiary-container);
+        outline-offset: 3px;
+      }
+      .chapter-summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 20px 0 12px;
+      }
+      .chapter-summary strong {
+        margin-right: auto;
+        font-size: 14px;
+      }
+      .legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--on-surface-variant);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .legend .icon {
+        width: 15px;
+        height: 15px;
+      }
+      .volume-label {
+        margin: 22px 0 8px;
+        color: var(--on-surface-variant);
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .chapter-list {
+        overflow: hidden;
+        border: 1px solid var(--outline-variant);
+        border-radius: 20px;
+      }
+      .chapter-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        min-height: 56px;
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--outline-variant);
+      }
+      .chapter-row:last-child {
+        border-bottom: 0;
+      }
+      .chapter-row[open],
+      .chapter-row:hover {
+        background: var(--surface-low);
+      }
+      .chapter-link {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+        min-height: 44px;
+        color: var(--on-surface);
+        text-decoration: none;
+      }
+      .chapter-link > .icon {
+        width: 19px;
+        height: 19px;
+        color: var(--primary);
+      }
+      .chapter-name {
+        overflow: hidden;
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .chapter-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--on-surface-variant);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .chapter-status .icon {
+        width: 16px;
+        height: 16px;
+      }
+      .chapter-row.is-locked {
+        color: var(--on-surface-variant);
+        background: var(--surface-low);
+      }
+      .chapter-row.is-locked .chapter-link > .icon,
+      .chapter-row.is-warning .chapter-link > .icon {
+        color: var(--on-surface-variant);
+      }
+      .chapter-row.is-warning .chapter-status {
+        color: var(--on-tertiary-container);
+      }
+
+      /* 诊断页 */
+      .subtabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+        background: var(--surface-container);
+      }
+      .subtab {
+        min-height: 40px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 999px;
+        color: var(--on-surface-variant);
+        background: transparent;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .subtab[aria-pressed="true"] {
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+      }
+      .metadata {
+        margin: 18px 0 24px;
+      }
+      .metadata-row {
+        display: grid;
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 16px;
+        padding: 11px 2px;
+        border-bottom: 1px solid var(--outline-variant);
+        font-size: 13px;
+      }
+      .metadata-row dt {
+        color: var(--on-surface-variant);
+      }
+      .metadata-row dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .preview-controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 10px;
+      }
+      .chapter-preview {
+        margin-top: 18px;
+        padding: 18px;
+        border-radius: 20px;
+        background: var(--surface-low);
+      }
+      .chapter-preview h4 {
+        margin: 0 0 10px;
+        font-size: 15px;
+      }
+      .chapter-preview p {
+        margin: 0;
+        color: var(--on-surface-variant);
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        font-size: 13px;
+        line-height: 1.9;
+      }
+      .log-toolbar {
+        display: flex;
+        align-items: center;
+        margin: 18px 0 10px;
+      }
+      .log-toolbar strong {
+        margin-right: auto;
+        font-size: 14px;
+      }
+      .log-view {
+        max-height: 340px;
+        margin: 0;
+        padding: 16px;
+        overflow: auto;
+        border-radius: 18px;
+        color: var(--on-surface-variant);
+        background: var(--surface-container);
+        font:
+          12px/1.8 ui-monospace,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      /* 收起后的入口固定在右下角，避免遮挡正文顶部。 */
+      .fab-cluster {
+        position: absolute;
+        z-index: 4;
+        right: 24px;
+        bottom: calc(24px + env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .fab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 64px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 24px 24px 10px 24px;
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+        box-shadow: 0 8px 24px var(--shadow);
+        font-size: 16px;
+        font-weight: 700;
+        animation: fab-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+        transition:
+          border-radius 180ms ease,
+          transform 180ms ease;
+      }
+      .fab:active {
+        transform: scale(0.96);
+        border-radius: 16px;
+      }
+      .fab-small {
+        width: 50px;
+        min-height: 50px;
+        padding: 0;
+        border-radius: 18px;
+        color: var(--on-surface-variant);
+        background: var(--surface-high);
+        box-shadow: 0 5px 18px var(--shadow);
+      }
+      .fab .icon {
+        width: 25px;
+        height: 25px;
+      }
+      @keyframes fab-in {
+        from {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      .toast {
+        position: absolute;
+        z-index: 8;
+        left: 50%;
+        bottom: calc(104px + env(safe-area-inset-bottom));
+        max-width: calc(100% - 40px);
+        padding: 12px 18px;
+        transform: translateX(-50%);
+        border-radius: 14px;
+        color: var(--inverse-on-surface);
+        background: var(--inverse-surface);
+        box-shadow: 0 6px 20px var(--shadow);
+        font-size: 13px;
+        text-align: center;
+      }
+
+      /* 设计说明 */
+      .design-notes {
+        width: min(900px, calc(100% - 32px));
+        max-height: 86dvh;
+        padding: 0;
+        overflow: auto;
+        border: 0;
+        border-radius: 28px;
+        color: #17201f;
+        background: #f8fbfa;
+        box-shadow: 0 24px 80px rgba(0, 30, 30, 0.3);
+      }
+      .design-notes::backdrop {
+        background: rgba(5, 19, 19, 0.55);
+      }
+      .notes-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 20px 24px;
+        background: #f8fbfa;
+        border-bottom: 1px solid #dce5e3;
+      }
+      .notes-header h2 {
+        margin: 0;
+        font-size: 21px;
+      }
+      .notes-header .icon-button {
+        margin-left: auto;
+      }
+      .notes-body {
+        padding: 24px;
+      }
+      .notes-body h3 {
+        margin: 28px 0 10px;
+        font-size: 16px;
+      }
+      .notes-body h3:first-child {
+        margin-top: 0;
+      }
+      .notes-body p,
+      .notes-body li {
+        color: #43514f;
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .notes-body ul {
+        padding-left: 20px;
+      }
+      .notes-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .note-block {
+        padding: 16px;
+        border: 1px solid #dce5e3;
+        border-radius: 18px;
+      }
+      .note-block strong {
+        font-size: 13px;
+      }
+      .note-block p {
+        margin: 7px 0 0;
+      }
+      .wireframe {
+        margin: 12px 0 0;
+        padding: 14px;
+        overflow-x: auto;
+        border-radius: 14px;
+        color: #31514e;
+        background: #e8f0ee;
+        font:
+          12px/1.7 ui-monospace,
+          Consolas,
+          monospace;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .swatch {
+        min-width: 0;
+      }
+      .swatch-color {
+        height: 54px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 14px;
+      }
+      .swatch small {
+        display: block;
+        margin-top: 6px;
+        overflow: hidden;
+        color: #52615f;
+        font-size: 10px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .notes-body code {
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: #e8f0ee;
+        font-size: 12px;
+      }
+      /* 容器查询让“手机预览”与真实手机浏览器走同一套布局。 */
+      @container preview (max-width: 640px) {
+        .host-nav {
+          padding: 0 20px;
+        }
+        .host-nav span:not(.host-logo) {
+          display: none;
+        }
+        .host-article {
+          width: auto;
+          margin: 30px 24px;
+        }
+        .host-article h1 {
+          font-size: 30px;
+        }
+        .host-article p {
+          font-size: 15px;
+        }
+        .panel {
+          top: auto;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          height: calc(100% - 10px);
+          max-height: none;
+          transform: none;
+          border-radius: 32px 32px 0 0;
+          animation-name: sheet-in;
+        }
+        @keyframes sheet-in {
+          from {
+            opacity: 0;
+            transform: translateY(42px) scale(0.98);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+        .grab-handle {
+          display: block;
+          flex: 0 0 auto;
+          width: 36px;
+          height: 4px;
+          margin: 8px auto 0;
+          border-radius: 4px;
+          background: var(--outline-variant);
+        }
+        .panel-header {
+          padding: 10px 12px 12px 16px;
+        }
+        .app-symbol {
+          width: 42px;
+          height: 42px;
+          border-radius: 15px 15px 7px 15px;
+        }
+        .panel-heading h2 {
+          font-size: 18px;
+        }
+        .primary-tabs {
+          margin: 0 12px 2px;
+        }
+        .tab {
+          min-height: 46px;
+          padding: 0 6px;
+          font-size: 13px;
+        }
+        .view {
+          padding: 16px 16px 26px;
+        }
+        .book-hero {
+          grid-template-columns: 64px minmax(0, 1fr);
+          gap: 14px;
+          padding: 16px;
+          border-radius: 26px 26px 26px 10px;
+        }
+        .book-cover {
+          width: 64px;
+          height: 88px;
+          border-radius: 7px 18px 7px 18px;
+          font-size: 14px;
+        }
+        .book-info h3 {
+          font-size: 20px;
+        }
+        .book-author {
+          margin-bottom: 10px;
+        }
+        .count-shape {
+          display: none;
+        }
+        .format-option {
+          min-height: 62px;
+          padding: 9px 12px;
+          border-radius: 18px;
+        }
+        .format-icon {
+          width: 34px;
+          height: 34px;
+        }
+        .format-check {
+          display: none;
+        }
+        .field-grid {
+          grid-template-columns: 1fr;
+        }
+        .filter-grid {
+          grid-template-columns: 1fr;
+        }
+        .chapter-summary {
+          flex-wrap: wrap;
+        }
+        .chapter-summary strong {
+          flex: 1 0 100%;
+        }
+        .chapter-row {
+          min-height: 60px;
+          padding: 8px 12px;
+        }
+        .chapter-name {
+          font-size: 13px;
+        }
+        .chapter-status span {
+          display: none;
+        }
+        .panel-footer {
+          padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+        }
+        .footer-group {
+          gap: 6px;
+        }
+        .footer-note {
+          margin-right: auto;
+          font-size: 11px;
+        }
+        .btn {
+          min-height: 52px;
+          padding: 0 20px;
+        }
+        .btn-large {
+          flex: 1 1 auto;
+          min-height: 58px;
+        }
+        .progress-heading {
+          align-items: center;
+        }
+        .progress-heading h3 {
+          font-size: 20px;
+        }
+        .progress-stats {
+          gap: 8px;
+        }
+        .stat {
+          padding-left: 9px;
+        }
+        .stat dd {
+          font-size: 13px;
+        }
+        .done-banner {
+          padding: 20px;
+          gap: 16px;
+        }
+        .done-shape {
+          width: 60px;
+          height: 60px;
+        }
+        .done-banner h3 {
+          font-size: 21px;
+        }
+        .fab-cluster {
+          right: 16px;
+          bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+        .fab {
+          min-height: 60px;
+          padding: 0 22px;
+        }
+        .toast {
+          bottom: calc(96px + env(safe-area-inset-bottom));
+        }
+      }
+      @container preview (max-width: 390px) {
+        .tab {
+          gap: 4px;
+          font-size: 12px;
+        }
+        .tab .icon {
+          width: 17px;
+          height: 17px;
+        }
+        .footer-note {
+          display: none;
+        }
+        .footer-group .btn-primary {
+          flex: 1 1 auto;
+        }
+        .format-copy small {
+          font-size: 10px;
+        }
+        .legend {
+          font-size: 10px;
+        }
+        .preview-controls {
+          grid-template-columns: 1fr;
+        }
+        .preview-controls .btn {
+          width: 100%;
+        }
+      }
+      @media (max-width: 900px) {
+        .demo-brand small {
+          display: none;
+        }
+        .demo-bar {
+          gap: 12px;
+          padding-right: 12px;
+          padding-left: 12px;
+        }
+      }
+      @media (max-width: 640px) {
+        .stage {
+          padding: 0;
+        }
+        .device,
+        .device.mobile-preview {
+          width: 100%;
+          max-height: none;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        .demo-brand > div:last-child {
+          display: none;
+        }
+        .demo-mark {
+          width: 36px;
+          height: 36px;
+        }
+        .demo-controls {
+          gap: 7px;
+        }
+        .demo-group button,
+        .demo-action {
+          min-height: 38px;
+          padding: 0 12px;
+        }
+        .notes-grid {
+          grid-template-columns: 1fr;
+        }
+        .swatches {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .notes-header,
+        .notes-body {
+          padding: 18px;
+        }
+      }
+      @media (pointer: coarse) {
+        .tab,
+        .subtab,
+        .text-button {
+          min-height: 48px;
+        }
+        .demo-group button,
+        .demo-action {
+          min-height: 42px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path
+            d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3ZM5 19h14v2H5v-2Z"
+          />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path
+            d="M4 3h6c1.2 0 2 .4 2 1.2V21c-.5-.7-1.3-1-2.4-1H4V3Zm16 0h-6c-1.2 0-2 .4-2 1.2V21c.5-.7 1.3-1 2.4-1H20V3ZM6 7h3v2H6V7Zm9 0h3v2h-3V7ZM6 11h3v2H6v-2Zm9 0h3v2h-3v-2Z"
+          />
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+          <path
+            d="m19.4 13 .1-1-.1-1 2.1-1.6-2-3.4-2.5 1a8 8 0 0 0-1.7-1L15 3.5h-4L10.7 6c-.6.2-1.2.6-1.7 1l-2.5-1-2 3.4L6.6 11l-.1 1 .1 1-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.8 1.7 1l.3 2.5h4l.3-2.5c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.4-2.1-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"
+          />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <path
+            d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"
+          />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="m9.2 16.2-4.4-4.4L3.4 13l5.8 5.8L21 7l-1.4-1.4-10.4 10.6Z" />
+        </symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24">
+          <path
+            d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"
+          />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <path
+            d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10h2Zm2 0h6V7a3 3 0 0 0-6 0v3Z"
+          />
+        </symbol>
+        <symbol id="i-warning" viewBox="0 0 24 24">
+          <path d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z" />
+        </symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24">
+          <path d="m7.4 8.6 4.6 4.6 4.6-4.6L18 10l-6 6-6-6 1.4-1.4Z" />
+        </symbol>
+        <symbol id="i-tune" viewBox="0 0 24 24">
+          <path
+            d="M4 6h7v2H4V6Zm11 0h5v2h-5V6Zm-4-2h2v6h-2V4ZM4 11h3v2H4v-2Zm7 0h9v2h-9v-2Zm-4-2h2v6H7V9Zm-3 7h9v2H4v-2Zm13 0h3v2h-3v-2Zm-4-2h2v6h-2v-6Z"
+          />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path
+            d="M6 2h8l4 4v16H6V2Zm7 2v4h4l-4-4ZM8 12h8v2H8v-2Zm0 4h8v2H8v-2Z"
+          />
+        </symbol>
+        <symbol id="i-filter" viewBox="0 0 24 24">
+          <path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z" />
+        </symbol>
+        <symbol id="i-list" viewBox="0 0 24 24">
+          <path
+            d="M4 5h2v2H4V5Zm4 0h12v2H8V5ZM4 11h2v2H4v-2Zm4 0h12v2H8v-2ZM4 17h2v2H4v-2Zm4 0h12v2H8v-2Z"
+          />
+        </symbol>
+        <symbol id="i-bug" viewBox="0 0 24 24">
+          <path
+            d="m8 3 1.5 2h5L16 3l1.5 1.5L16 7a6 6 0 0 1 1 3h3v2h-3v2h3v2h-3a6 6 0 0 1-10 0H4v-2h3v-2H4v-2h3a6 6 0 0 1 1-3L6.5 4.5 8 3Zm2 7v2h4v-2h-4Z"
+          />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <path d="M8 2h12v14h-5v5H3V7h5V2Zm2 5h5v7h3V4h-8v3Zm-5 2v10h8V9H5Z" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <path
+            d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l3.2 3.2-1.4 1.4L11 12.4V7h2Z"
+          />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24">
+          <path d="M20.5 15.4A9 9 0 0 1 8.6 3.5 9 9 0 1 0 20.5 15.4Z" />
+        </symbol>
+        <symbol id="i-notes" viewBox="0 0 24 24">
+          <path
+            d="M4 3h16v18H4V3Zm3 4v2h10V7H7Zm0 4v2h10v-2H7Zm0 4v2h7v-2H7Z"
+          />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 24 24">
+          <path
+            d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header class="demo-bar" aria-label="原型控制">
+      <div class="demo-brand">
+        <span class="demo-mark">ND</span>
+        <div>
+          <strong>小说下载器</strong
+          ><small>Material 3 Expressive · 纯交互演示</small>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <div class="demo-group" aria-label="预览尺寸">
+          <button type="button" data-viewport="desktop" aria-pressed="true">
+            桌面
+          </button>
+          <button type="button" data-viewport="mobile" aria-pressed="false">
+            手机
+          </button>
+        </div>
+        <div class="demo-group" aria-label="下载状态">
+          <button type="button" data-state="ready" aria-pressed="true">
+            待下载
+          </button>
+          <button type="button" data-state="running" aria-pressed="false">
+            下载中
+          </button>
+          <button type="button" data-state="done" aria-pressed="false">
+            已完成
+          </button>
+        </div>
+        <button
+          type="button"
+          class="demo-action"
+          id="themePreview"
+          aria-pressed="false"
+        >
+          深色
+        </button>
+        <button type="button" class="demo-action" id="openNotes">
+          设计说明
+        </button>
+      </div>
+    </header>
+    <main class="stage">
+      <section
+        class="device"
+        id="device"
+        data-theme="light"
+        aria-label="小说下载器响应式原型"
+      >
+        <div class="host-page" id="hostPage" inert aria-hidden="true">
+          <nav class="host-nav">
+            <span class="host-logo">群岛书库</span><span>书库</span
+            ><span>排行</span><span>书架</span>
+          </nav>
+          <article class="host-article">
+            <span class="host-kicker">长篇小说 / 科幻</span>
+            <h1>银河边陲修理铺</h1>
+            <span class="host-byline">林野 著 · 第一卷 离港</span>
+            <div class="host-rule"></div>
+            <p>
+              修理铺开在航道的尽头。招牌上的灯坏了一半，远远看去，像一颗忘记闭合的括号。
+            </p>
+            <p>
+              陈舟把最后一只扳手挂回墙上时，港口广播正好响起。那艘没有登记编号的船，再次出现在了雾里。
+            </p>
+            <p>
+              他后来常常想起这个傍晚：如果当时没有打开那扇门，星系仍会按照自己的轨道运行，而他也会拥有平凡的一生。
+            </p>
+          </article>
+        </div>
+
+        <button
+          type="button"
+          class="scrim"
+          id="closeScrim"
+          aria-label="关闭下载器"
+        ></button>
+        <section
+          class="panel"
+          id="downloaderPanel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="panelTitle"
+        >
+          <div class="grab-handle" aria-hidden="true"></div>
+          <header class="panel-header">
+            <span class="app-symbol"
+              ><svg class="icon"><use href="#i-book" /></svg
+            ></span>
+            <div class="panel-heading">
+              <h2 id="panelTitle">小说下载器</h2>
+              <p class="recognised">已识别当前书籍</p>
+            </div>
+            <div class="header-actions">
+              <button
+                type="button"
+                class="icon-button"
+                id="closePanel"
+                aria-label="关闭下载器"
+                title="关闭"
+              >
+                <svg class="icon"><use href="#i-close" /></svg>
+              </button>
+            </div>
+          </header>
+
+          <nav class="primary-tabs" role="tablist" aria-label="下载器功能">
+            <button
+              type="button"
+              class="tab"
+              id="tab-download"
+              role="tab"
+              aria-selected="true"
+              aria-controls="view-download"
+              data-tab="download"
+            >
+              <svg class="icon"><use href="#i-download" /></svg
+              ><span>下载</span>
+            </button>
+            <button
+              type="button"
+              class="tab"
+              id="tab-chapters"
+              role="tab"
+              aria-selected="false"
+              aria-controls="view-chapters"
+              data-tab="chapters"
+              tabindex="-1"
+            >
+              <svg class="icon"><use href="#i-list" /></svg><span>章节</span>
+            </button>
+            <button
+              type="button"
+              class="tab"
+              id="tab-settings"
+              role="tab"
+              aria-selected="false"
+              aria-controls="view-settings"
+              data-tab="settings"
+              tabindex="-1"
+            >
+              <svg class="icon"><use href="#i-settings" /></svg
+              ><span>设置</span>
+            </button>
+            <button
+              type="button"
+              class="tab"
+              id="tab-diagnostics"
+              role="tab"
+              aria-selected="false"
+              aria-controls="view-diagnostics"
+              data-tab="diagnostics"
+              tabindex="-1"
+            >
+              <svg class="icon"><use href="#i-bug" /></svg><span>诊断</span>
+            </button>
+          </nav>
+
+          <div class="view-scroller" id="viewScroller">
+            <section
+              class="view"
+              id="view-download"
+              role="tabpanel"
+              aria-labelledby="tab-download"
+            >
+              <div id="readyState">
+                <div class="book-hero">
+                  <div class="book-cover" aria-label="银河边陲修理铺封面">
+                    银河<br />边陲<br />修理铺
+                  </div>
+                  <div class="book-info">
+                    <h3>银河边陲修理铺</h3>
+                    <p class="book-author">林野 著 · 科幻</p>
+                    <div class="book-meta">
+                      <span>共 128 章</span><span>约 2.4 MB</span>
+                    </div>
+                  </div>
+                  <div class="count-shape" aria-hidden="true">
+                    <strong>126</strong><span>章可下载</span>
+                  </div>
+                </div>
+
+                <div class="section-heading">
+                  <h3 class="section-title">保存为</h3>
+                  <span class="section-value">可同时选择两种格式</span>
+                </div>
+                <div class="format-group" aria-label="下载格式">
+                  <button
+                    type="button"
+                    class="format-option"
+                    data-format="TXT"
+                    aria-pressed="true"
+                  >
+                    <span class="format-icon"
+                      ><svg class="icon"><use href="#i-file" /></svg
+                    ></span>
+                    <span class="format-copy"
+                      ><strong>TXT</strong><small>轻量纯文本</small></span
+                    >
+                    <svg class="icon format-check">
+                      <use href="#i-check-circle" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="format-option"
+                    data-format="EPUB"
+                    aria-pressed="true"
+                  >
+                    <span class="format-icon"
+                      ><svg class="icon"><use href="#i-book" /></svg
+                    ></span>
+                    <span class="format-copy"
+                      ><strong>EPUB</strong><small>带目录电子书</small></span
+                    >
+                    <svg class="icon format-check">
+                      <use href="#i-check-circle" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="section-heading">
+                  <h3 class="section-title">下载内容</h3>
+                </div>
+                <div class="list-row">
+                  <span class="row-icon"
+                    ><svg class="icon"><use href="#i-filter" /></svg
+                  ></span>
+                  <div class="row-copy">
+                    <strong>全部可下载章节</strong
+                    ><small>已自动排除 2 个锁定章节</small>
+                  </div>
+                  <button
+                    type="button"
+                    class="text-button row-action"
+                    id="adjustRange"
+                  >
+                    调整
+                  </button>
+                </div>
+                <div class="list-row">
+                  <span class="row-icon"
+                    ><svg class="icon"><use href="#i-tune" /></svg
+                  ></span>
+                  <div class="row-copy">
+                    <strong>默认下载参数</strong
+                    ><small>单线程 · 间隔 500–2000 ms</small>
+                  </div>
+                  <button
+                    type="button"
+                    class="text-button row-action"
+                    id="adjustSettings"
+                  >
+                    设置
+                  </button>
+                </div>
+                <p class="hint">
+                  章节按网站目录顺序保存。需要登录或订阅的章节不会绕过权限抓取。
+                </p>
+              </div>
+
+              <div class="progress-state" id="runningState" hidden>
+                <div class="book-info">
+                  <h3>银河边陲修理铺</h3>
+                  <p class="book-author">正在保存 TXT 与 EPUB</p>
+                </div>
+                <div class="section-heading">
+                  <h3 class="section-title">下载进度</h3>
+                  <span class="section-value">54 / 128 章</span>
+                </div>
+                <div class="progress-heading">
+                  <div>
+                    <h3>正在离港</h3>
+                    <p>预计还需 3 分钟</p>
+                  </div>
+                  <div class="progress-percent">42<small>%</small></div>
+                </div>
+                <svg
+                  class="wave-progress"
+                  viewBox="0 0 640 24"
+                  preserveAspectRatio="none"
+                  role="progressbar"
+                  aria-label="章节下载进度"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="42"
+                >
+                  <path
+                    class="wave-track"
+                    pathLength="100"
+                    d="M0 12 Q20 2 40 12 T80 12 T120 12 T160 12 T200 12 T240 12 T280 12 T320 12 T360 12 T400 12 T440 12 T480 12 T520 12 T560 12 T600 12 T640 12"
+                  />
+                  <path
+                    class="wave-value"
+                    pathLength="100"
+                    stroke-dasharray="42 100"
+                    d="M0 12 Q20 2 40 12 T80 12 T120 12 T160 12 T200 12 T240 12 T280 12 T320 12 T360 12 T400 12 T440 12 T480 12 T520 12 T560 12 T600 12 T640 12"
+                  />
+                </svg>
+                <dl class="progress-stats">
+                  <div class="stat">
+                    <dt>已完成</dt>
+                    <dd>54 章</dd>
+                  </div>
+                  <div class="stat">
+                    <dt>等待中</dt>
+                    <dd>72 章</dd>
+                  </div>
+                  <div class="stat">
+                    <dt>已跳过</dt>
+                    <dd>2 章</dd>
+                  </div>
+                </dl>
+                <div class="current-chapter">
+                  <small>正在抓取 · 第 55 章</small
+                  ><strong>没有编号的返航请求</strong>
+                </div>
+                <p class="hint">
+                  可以继续浏览页面。收起面板后，右下角悬浮按钮会保留当前进度。
+                </p>
+              </div>
+
+              <div id="doneState" hidden>
+                <div class="done-banner">
+                  <span class="done-shape"
+                    ><svg class="icon"><use href="#i-check" /></svg
+                  ></span>
+                  <div>
+                    <h3>下载完成</h3>
+                    <p>126 章已整理并保存，2 个锁定章节已跳过。</p>
+                  </div>
+                </div>
+                <div class="file-list">
+                  <div class="file-row">
+                    <svg class="icon"><use href="#i-file" /></svg
+                    ><span class="file-name">银河边陲修理铺.txt</span
+                    ><small>1.1 MB</small
+                    ><svg class="icon"><use href="#i-check-circle" /></svg>
+                  </div>
+                  <div class="file-row">
+                    <svg class="icon"><use href="#i-book" /></svg
+                    ><span class="file-name">银河边陲修理铺.epub</span
+                    ><small>1.3 MB</small
+                    ><svg class="icon"><use href="#i-check-circle" /></svg>
+                  </div>
+                </div>
+                <p class="hint">文件保存位置由浏览器下载设置决定。</p>
+              </div>
+            </section>
+
+            <section
+              class="view"
+              id="view-chapters"
+              role="tabpanel"
+              aria-labelledby="tab-chapters"
+              hidden
+            >
+              <div class="section-heading">
+                <h3 class="section-title">筛选章节</h3>
+                <span class="section-value">126 / 128 章可下载</span>
+              </div>
+              <div class="filter-grid">
+                <label class="field"
+                  ><span class="field-label">筛选方式</span
+                  ><select id="filterType">
+                    <option value="number">章节序号</option>
+                    <option value="baseOnString">章节标题</option>
+                    <option value="null">不筛选</option>
+                  </select></label
+                >
+                <label class="field" id="filterArgField"
+                  ><span class="field-label">筛选条件</span
+                  ><input
+                    id="filterArg"
+                    value="1-128"
+                    inputmode="text"
+                    autocomplete="off"
+                /></label>
+              </div>
+              <p class="field-help" id="filterHelp">
+                支持 13、1-5、2-、-89，可用逗号组合多个表达式。
+              </p>
+              <label class="switch-row">
+                <span class="switch-copy"
+                  ><strong>只显示符合条件的章节</strong
+                  ><small>被排除的章节仍会计入原始目录</small></span
+                >
+                <span class="switch-control"
+                  ><input type="checkbox" checked /><span class="switch-track"
+                    ><span class="switch-thumb"></span></span
+                ></span>
+              </label>
+
+              <div class="chapter-summary">
+                <strong>章节预览</strong>
+                <span class="legend"
+                  ><svg class="icon"><use href="#i-check-circle" /></svg
+                  >可下载</span
+                >
+                <span class="legend"
+                  ><svg class="icon"><use href="#i-warning" /></svg>需注意</span
+                >
+                <span class="legend"
+                  ><svg class="icon"><use href="#i-lock" /></svg>已排除</span
+                >
+              </div>
+              <h4 class="volume-label">第一卷 · 离港</h4>
+              <div class="chapter-list">
+                <div class="chapter-row" title="章节序号：1">
+                  <a class="chapter-link" href="#chapter-1" data-demo-link
+                    ><svg class="icon"><use href="#i-check-circle" /></svg
+                    ><span class="chapter-name">第 1 章 航道尽头的招牌</span></a
+                  ><span class="chapter-status">可下载</span>
+                </div>
+                <div class="chapter-row" title="章节序号：2">
+                  <a class="chapter-link" href="#chapter-2" data-demo-link
+                    ><svg class="icon"><use href="#i-check-circle" /></svg
+                    ><span class="chapter-name">第 2 章 没有登记的船</span></a
+                  ><span class="chapter-status">可下载</span>
+                </div>
+                <div class="chapter-row is-warning" title="章节序号：3">
+                  <a class="chapter-link" href="#chapter-3" data-demo-link
+                    ><svg class="icon"><use href="#i-warning" /></svg
+                    ><span class="chapter-name">第 3 章 一张过期的星图</span></a
+                  ><span class="chapter-status"
+                    ><svg class="icon"><use href="#i-warning" /></svg
+                    ><span>需注意</span></span
+                  >
+                </div>
+                <div class="chapter-row" title="章节序号：4">
+                  <a class="chapter-link" href="#chapter-4" data-demo-link
+                    ><svg class="icon"><use href="#i-check-circle" /></svg
+                    ><span class="chapter-name"
+                      >第 4 章 来自雨云的修理单</span
+                    ></a
+                  ><span class="chapter-status">可下载</span>
+                </div>
+                <div class="chapter-row is-locked" title="章节序号：5">
+                  <a class="chapter-link" href="#chapter-5" data-demo-link
+                    ><svg class="icon"><use href="#i-lock" /></svg
+                    ><span class="chapter-name"
+                      >第 5 章 旅客留下的黑匣子</span
+                    ></a
+                  ><span class="chapter-status"
+                    ><svg class="icon"><use href="#i-lock" /></svg
+                    ><span>需订阅</span></span
+                  >
+                </div>
+              </div>
+              <h4 class="volume-label">第二卷 · 静默轨道</h4>
+              <div class="chapter-list">
+                <div class="chapter-row" title="章节序号：66">
+                  <a class="chapter-link" href="#chapter-66" data-demo-link
+                    ><svg class="icon"><use href="#i-check-circle" /></svg
+                    ><span class="chapter-name">第 66 章 失重温室</span></a
+                  ><span class="chapter-status">可下载</span>
+                </div>
+                <div class="chapter-row" title="章节序号：67">
+                  <a class="chapter-link" href="#chapter-67" data-demo-link
+                    ><svg class="icon"><use href="#i-check-circle" /></svg
+                    ><span class="chapter-name"
+                      >第 67 章 把月亮拧回原位</span
+                    ></a
+                  ><span class="chapter-status">可下载</span>
+                </div>
+                <div class="chapter-row is-locked" title="章节序号：68">
+                  <a class="chapter-link" href="#chapter-68" data-demo-link
+                    ><svg class="icon"><use href="#i-lock" /></svg
+                    ><span class="chapter-name"
+                      >第 68 章 无人回应的港口</span
+                    ></a
+                  ><span class="chapter-status"
+                    ><svg class="icon"><use href="#i-lock" /></svg
+                    ><span>需登录</span></span
+                  >
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="view"
+              id="view-settings"
+              role="tabpanel"
+              aria-labelledby="tab-settings"
+              hidden
+            >
+              <div class="section-heading">
+                <h3 class="section-title">常规</h3>
+              </div>
+              <label class="switch-row">
+                <span class="switch-copy"
+                  ><strong>启用调试模式</strong
+                  ><small>输出更详细的规则与网络日志</small></span
+                >
+                <span class="switch-control"
+                  ><input id="debugSwitch" type="checkbox" /><span
+                    class="switch-track"
+                    ><span class="switch-thumb"></span></span
+                ></span>
+              </label>
+              <label class="switch-row">
+                <span class="switch-copy"
+                  ><strong>启用测试视图</strong
+                  ><small>在“诊断”中预览元数据和章节正文</small></span
+                >
+                <span class="switch-control"
+                  ><input id="testSwitch" type="checkbox" checked /><span
+                    class="switch-track"
+                    ><span class="switch-thumb"></span></span
+                ></span>
+              </label>
+              <label class="field wide-field"
+                ><span class="field-label">自定义保存参数</span
+                ><select id="saveOption">
+                  <option value="null">不使用自定义保存参数</option>
+                  <option value="chapter_name">
+                    章节名称改为“第 xx 章 ××××”
+                  </option>
+                  <option value="txt_space">TXT 每个自然段前加两个空格</option>
+                  <option value="epub_space">EPUB 删除章节空行</option>
+                  <option value="reverse_chapters">保存章节时倒序排列</option>
+                </select></label
+              >
+
+              <div class="section-heading">
+                <h3 class="section-title">下载参数</h3>
+                <span class="section-value">适度并发，避免给站点造成压力</span>
+              </div>
+              <label class="switch-row">
+                <span class="switch-copy"
+                  ><strong>自定义下载参数</strong
+                  ><small>关闭时使用脚本默认值</small></span
+                >
+                <span class="switch-control"
+                  ><input id="customParams" type="checkbox" /><span
+                    class="switch-track"
+                    ><span class="switch-thumb"></span></span
+                ></span>
+              </label>
+              <details class="disclosure" id="paramsDetails">
+                <summary>
+                  <svg class="icon"><use href="#i-tune" /></svg
+                  ><strong>并发与请求间隔</strong
+                  ><svg class="icon chevron"><use href="#i-chevron" /></svg>
+                </summary>
+                <div class="disclosure-body">
+                  <div class="field-grid">
+                    <label class="field"
+                      ><span class="field-label">并行线程数</span
+                      ><input type="number" value="1" min="1" max="16"
+                    /></label>
+                    <label class="field"
+                      ><span class="field-label">最小间隔 (ms)</span
+                      ><input type="number" value="500" min="0" step="100"
+                    /></label>
+                    <label class="field"
+                      ><span class="field-label">最大间隔 (ms)</span
+                      ><input type="number" value="2000" min="0" step="100"
+                    /></label>
+                  </div>
+                  <p class="field-help">
+                    每次请求在最小与最大间隔之间随机等待。
+                  </p>
+                </div>
+              </details>
+              <p class="hint">
+                格式选择已移到“下载”页，开始任务前即可确认；这里的设置会保存到脚本管理器。
+              </p>
+            </section>
+
+            <section
+              class="view"
+              id="view-diagnostics"
+              role="tabpanel"
+              aria-labelledby="tab-diagnostics"
+              hidden
+            >
+              <div class="subtabs" aria-label="诊断内容">
+                <button
+                  type="button"
+                  class="subtab"
+                  data-diagnostic="test"
+                  aria-pressed="true"
+                >
+                  抓取测试
+                </button>
+                <button
+                  type="button"
+                  class="subtab"
+                  data-diagnostic="log"
+                  aria-pressed="false"
+                >
+                  运行日志
+                </button>
+              </div>
+              <div id="diagnosticTest">
+                <dl class="metadata">
+                  <div class="metadata-row">
+                    <dt>书名</dt>
+                    <dd>银河边陲修理铺</dd>
+                  </div>
+                  <div class="metadata-row">
+                    <dt>作者</dt>
+                    <dd>林野</dd>
+                  </div>
+                  <div class="metadata-row">
+                    <dt>来源规则</dt>
+                    <dd>示例书库 / twoPage</dd>
+                  </div>
+                  <div class="metadata-row">
+                    <dt>章节数量</dt>
+                    <dd>128（其中 126 章可下载）</dd>
+                  </div>
+                </dl>
+                <div class="section-heading">
+                  <h3 class="section-title">章节测试</h3>
+                </div>
+                <div class="preview-controls">
+                  <label class="field preview-input"
+                    ><span class="field-label">预览章节序号</span
+                    ><input id="previewNumber" value="1" inputmode="numeric"
+                  /></label>
+                  <button
+                    type="button"
+                    class="btn btn-tonal"
+                    id="previewChapter"
+                  >
+                    预览章节
+                  </button>
+                </div>
+                <div class="chapter-preview" id="chapterPreview" hidden>
+                  <h4>第 1 章 航道尽头的招牌</h4>
+                  <p>
+                    修理铺开在航道的尽头。招牌上的灯坏了一半，远远看去，像一颗忘记闭合的括号。
+                  </p>
+                </div>
+              </div>
+              <div id="diagnosticLog" hidden>
+                <div class="log-toolbar">
+                  <strong>最近运行记录</strong
+                  ><button type="button" class="text-button" id="copyLog">
+                    <svg class="icon"><use href="#i-copy" /></svg>复制
+                  </button>
+                </div>
+                <pre class="log-view" id="logView">
+[12:08:12] [INFO] 已匹配规则：示例书库
+[12:08:13] [INFO] 元数据解析完成：银河边陲修理铺
+[12:08:14] [INFO] 章节目录载入完成：128 章
+[12:08:14] [WARN] 第 5 章需要订阅，已跳过
+[12:08:14] [WARN] 第 68 章需要登录，已跳过
+[12:08:15] [INFO] 等待下载：126 章
+[12:08:15] [INFO] 下载参数：线程 1，间隔 500–2000 ms</pre>
+              </div>
+            </section>
+          </div>
+
+          <footer class="panel-footer">
+            <div class="footer-group" data-footer="download-ready">
+              <span class="footer-note" id="formatSummary"
+                >TXT + EPUB · 约 2.4 MB</span
+              >
+              <button
+                type="button"
+                class="btn btn-primary btn-large"
+                id="startDownload"
+              >
+                <svg class="icon"><use href="#i-download" /></svg>下载 126 章
+              </button>
+            </div>
+            <div class="footer-group" data-footer="download-running" hidden>
+              <span class="footer-note">已下载 54 / 128 章</span>
+              <button type="button" class="btn btn-text" id="viewRunningLog">
+                查看日志
+              </button>
+              <button type="button" class="btn btn-primary" data-close-panel>
+                后台运行
+              </button>
+            </div>
+            <div class="footer-group" data-footer="download-done" hidden>
+              <span class="footer-note">2 个文件已保存</span>
+              <button type="button" class="btn btn-primary" data-close-panel>
+                完成
+              </button>
+            </div>
+            <div class="footer-group" data-footer="chapters" hidden>
+              <span class="footer-note">已选 126 / 128 章</span>
+              <button type="button" class="btn btn-primary" id="applyFilter">
+                应用筛选
+              </button>
+            </div>
+            <div class="footer-group" data-footer="settings" hidden>
+              <button type="button" class="btn btn-text" id="resetSettings">
+                恢复默认
+              </button>
+              <span class="footer-note">设置仅保存在当前脚本管理器</span>
+              <button type="button" class="btn btn-primary" id="saveSettings">
+                保存设置
+              </button>
+            </div>
+            <div class="footer-group" data-footer="diagnostics" hidden>
+              <span class="footer-note">用于定位规则与网络问题</span>
+              <button type="button" class="btn btn-text" id="clearLog">
+                清空日志
+              </button>
+              <button type="button" class="btn btn-tonal" data-close-panel>
+                关闭
+              </button>
+            </div>
+          </footer>
+        </section>
+
+        <div class="fab-cluster" id="fabCluster" hidden>
+          <button
+            type="button"
+            class="fab fab-small"
+            id="openSettingsFab"
+            aria-label="打开下载设置"
+            title="下载设置"
+          >
+            <svg class="icon"><use href="#i-settings" /></svg>
+          </button>
+          <button type="button" class="fab" id="openPanelFab">
+            <svg class="icon"><use href="#i-download" /></svg
+            ><span id="fabLabel">下载</span>
+          </button>
+        </div>
+        <div
+          class="toast"
+          id="toast"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></div>
+      </section>
+    </main>
+    <dialog class="design-notes" id="designNotes" aria-labelledby="notesTitle">
+      <header class="notes-header">
+        <h2 id="notesTitle">设计说明与落地约束</h2>
+        <button
+          type="button"
+          class="icon-button"
+          id="closeNotes"
+          aria-label="关闭设计说明"
+        >
+          <svg class="icon"><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <div class="notes-body">
+        <h3>方案选择</h3>
+        <p>
+          采用<strong>自适应单面板</strong>：同一套信息与状态，在桌面端呈现为居中对话框，在手机端呈现为近全屏底部弹层。相比维护桌面/手机两套
+          DOM，它更容易复用现有 Vue 状态；相比常驻侧栏，它不会长期挤压小说正文。
+        </p>
+        <div class="notes-grid">
+          <div class="note-block">
+            <strong>桌面 · 760px 居中对话框</strong>
+            <pre class="wireframe">
+┌ 标识  标题             关闭 ┐
+│ [下载] [章节] [设置] [诊断] │
+├───────────────────────┤
+│                         │
+│      可滚动内容区         │
+│                         │
+├───────────────────────┤
+│ 摘要          [主要操作] │
+└───────────────────────┘</pre>
+          </div>
+          <div class="note-block">
+            <strong>手机 · 近全屏底部弹层</strong>
+            <pre class="wireframe">
+┌───────── 把手 ─────────┐
+│ 标识  标题          关闭 │
+│ [下载][章节][设置][诊断] │
+├───────────────────────┤
+│      单列可滚动内容      │
+│                         │
+│                         │
+├───────────────────────┤
+│       固定主要操作        │
+└────── 安全区间距 ───────┘</pre>
+          </div>
+        </div>
+
+        <h3>视觉语言</h3>
+        <p>
+          墨青负责主要动作，浅青色承载识别与进度，紫丁香只用于格式选择，琥珀色只强调可下载章节数和完成状态。大面积非对称圆角与波形进度条承担
+          Expressive 特征；设置项、章节列表和日志不重复堆叠卡片。
+        </p>
+        <div class="swatches" aria-label="核心色板">
+          <div class="swatch">
+            <div class="swatch-color" style="background: #005f67"></div>
+            <small>Primary<br />#005F67</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background: #9cecf0"></div>
+            <small>Container<br />#9CECF0</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background: #f1daff"></div>
+            <small>Secondary<br />#F1DAFF</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background: #ffdea8"></div>
+            <small>Tertiary<br />#FFDEA8</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background: #f6faf9"></div>
+            <small>Surface<br />#F6FAF9</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background: #151d1d"></div>
+            <small>On surface<br />#151D1D</small>
+          </div>
+        </div>
+        <p>
+          字体优先使用 Roboto Flex / Noto Sans
+          SC，并回退到系统中文字体；封面与正文预览使用宋体类字体。标题
+          20–23px、正文 13–15px、辅助文字
+          11–12px，避免为了“高级感”牺牲小屏可读性。
+        </p>
+
+        <h3>移动端行为</h3>
+        <ul>
+          <li>
+            悬浮入口从正文右侧中部移到右下角；展开后面板不依赖
+            hover，主要触控目标至少 48px。
+          </li>
+          <li>
+            标题、标签页、内容、底部操作区分层；只有中间内容滚动，主按钮不会随长列表滚出屏幕。
+          </li>
+          <li>
+            章节由桌面双列/多列改为稳定单列，锁定、警告、可下载状态同时使用图标和文字，不只靠红绿颜色。
+          </li>
+          <li>
+            适配
+            <code>100dvh</code
+            >、<code>env(safe-area-inset-bottom)</code>、滚动边界和系统“减少动态效果”。
+          </li>
+          <li>
+            数字参数在窄屏单列排列，避免键盘弹出时字段过小；正文区域保留滚动余量。
+          </li>
+        </ul>
+
+        <h3>现有界面映射</h3>
+        <div class="notes-grid">
+          <div class="note-block">
+            <strong><code>button.html</code></strong>
+            <p>
+              两个悬浮按钮合并为右下角的扩展 FAB 与小型设置 FAB；下载中把 FAB
+              文案切换为章节进度。
+            </p>
+          </div>
+          <div class="note-block">
+            <strong><code>setting.html</code></strong>
+            <p>
+              基本设置、筛选、抓取测试和日志保留，重组为“下载 / 章节 / 设置 /
+              诊断”四个一级入口。
+            </p>
+          </div>
+          <div class="note-block">
+            <strong><code>ChapterList</code></strong>
+            <p>
+              保留章节序号、标题、原链接与过滤状态；不再用整块红绿底色铺满章节网格。
+            </p>
+          </div>
+          <div class="note-block">
+            <strong><code>progress.html</code></strong>
+            <p>
+              保留完成数、总数、预计时间与百分比，升级为 M3 Expressive
+              波形线性进度。
+            </p>
+          </div>
+        </div>
+
+        <h3>落地边界</h3>
+        <p>
+          本文件是独立、无依赖的可点击设计稿，不请求网络、不保存文件，也不修改现有用户脚本。正式实施时继续使用
+          Shadow DOM 隔离宿主站点样式，将面板状态接入现有 Vue
+          数据；不引入新的运行时组件库。深色主题沿用现有主题初始化入口，色板可按站点动态主题替换。
+        </p>
+        <p>
+          原型中的书籍、作者、章节与日志均为演示内容。顶部“桌面 / 手机 / 待下载
+          / 下载中 / 已完成”仅用于评审原型，不属于最终界面。
+        </p>
+      </div>
+    </dialog>
+    <script>
+      (() => {
+        const device = document.getElementById("device");
+        const panel = document.getElementById("downloaderPanel");
+        const scrim = document.getElementById("closeScrim");
+        const hostPage = document.getElementById("hostPage");
+        const fabCluster = document.getElementById("fabCluster");
+        const viewScroller = document.getElementById("viewScroller");
+        const tabs = [...document.querySelectorAll("[data-tab]")];
+        const stateButtons = [...document.querySelectorAll("[data-state]")];
+        const footerGroups = [...document.querySelectorAll("[data-footer]")];
+        const toast = document.getElementById("toast");
+        let activeTab = "download";
+        let currentState = "ready";
+        let toastTimer;
+        let returnFocus;
+
+        function showToast(message) {
+          clearTimeout(toastTimer);
+          toast.textContent = message;
+          toast.hidden = false;
+          toastTimer = setTimeout(() => {
+            toast.hidden = true;
+          }, 2600);
+        }
+
+        function updateFooter() {
+          const visibleFooter =
+            activeTab === "download" ? `download-${currentState}` : activeTab;
+          footerGroups.forEach((group) => {
+            group.hidden = group.dataset.footer !== visibleFooter;
+          });
+        }
+
+        function activateTab(name, moveFocus = false) {
+          activeTab = name;
+          tabs.forEach((tab) => {
+            const selected = tab.dataset.tab === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            document.getElementById(`view-${tab.dataset.tab}`).hidden =
+              !selected;
+            if (selected && moveFocus) tab.focus();
+          });
+          viewScroller.scrollTop = 0;
+          updateFooter();
+        }
+
+        function setState(state) {
+          currentState = state;
+          document.getElementById("readyState").hidden = state !== "ready";
+          document.getElementById("runningState").hidden = state !== "running";
+          document.getElementById("doneState").hidden = state !== "done";
+          stateButtons.forEach((button) =>
+            button.setAttribute(
+              "aria-pressed",
+              String(button.dataset.state === state),
+            ),
+          );
+          document.getElementById("fabLabel").textContent =
+            state === "running"
+              ? "54 / 128"
+              : state === "done"
+                ? "已完成"
+                : "下载";
+          updateFooter();
+        }
+
+        function openPanel(tab = "download") {
+          returnFocus = document.activeElement;
+          activateTab(tab);
+          panel.hidden = false;
+          scrim.hidden = false;
+          fabCluster.hidden = true;
+          hostPage.inert = true;
+          hostPage.setAttribute("aria-hidden", "true");
+          requestAnimationFrame(() =>
+            document.querySelector(`[data-tab="${tab}"]`).focus(),
+          );
+        }
+
+        function closePanel() {
+          panel.hidden = true;
+          scrim.hidden = true;
+          fabCluster.hidden = false;
+          hostPage.inert = false;
+          hostPage.setAttribute("aria-hidden", "false");
+          const target =
+            returnFocus && returnFocus.isConnected
+              ? returnFocus
+              : document.getElementById("openPanelFab");
+          target.focus();
+        }
+
+        tabs.forEach((tab, index) => {
+          tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+          tab.addEventListener("keydown", (event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
+              return;
+            event.preventDefault();
+            let nextIndex = index;
+            if (event.key === "ArrowLeft")
+              nextIndex = (index - 1 + tabs.length) % tabs.length;
+            if (event.key === "ArrowRight")
+              nextIndex = (index + 1) % tabs.length;
+            if (event.key === "Home") nextIndex = 0;
+            if (event.key === "End") nextIndex = tabs.length - 1;
+            activateTab(tabs[nextIndex].dataset.tab, true);
+          });
+        });
+
+        panel.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closePanel();
+            return;
+          }
+          if (event.key !== "Tab") return;
+          const focusable = [
+            ...panel.querySelectorAll(
+              "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), summary",
+            ),
+          ].filter((element) => element.getClientRects().length > 0);
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        });
+
+        document
+          .getElementById("closePanel")
+          .addEventListener("click", closePanel);
+        scrim.addEventListener("click", closePanel);
+        document
+          .querySelectorAll("[data-close-panel]")
+          .forEach((button) => button.addEventListener("click", closePanel));
+        document
+          .getElementById("openPanelFab")
+          .addEventListener("click", () => openPanel("download"));
+        document
+          .getElementById("openSettingsFab")
+          .addEventListener("click", () => openPanel("settings"));
+        document
+          .getElementById("adjustRange")
+          .addEventListener("click", () => activateTab("chapters", true));
+        document
+          .getElementById("adjustSettings")
+          .addEventListener("click", () => activateTab("settings", true));
+        document
+          .getElementById("startDownload")
+          .addEventListener("click", () => setState("running"));
+        stateButtons.forEach((button) =>
+          button.addEventListener("click", () =>
+            setState(button.dataset.state),
+          ),
+        );
+
+        document.querySelectorAll("[data-viewport]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const mobile = button.dataset.viewport === "mobile";
+            device.classList.toggle("mobile-preview", mobile);
+            document
+              .querySelectorAll("[data-viewport]")
+              .forEach((item) =>
+                item.setAttribute("aria-pressed", String(item === button)),
+              );
+          });
+        });
+
+        document
+          .getElementById("themePreview")
+          .addEventListener("click", (event) => {
+            const dark = device.dataset.theme !== "dark";
+            device.dataset.theme = dark ? "dark" : "light";
+            event.currentTarget.setAttribute("aria-pressed", String(dark));
+            event.currentTarget.textContent = dark ? "浅色" : "深色";
+          });
+
+        const formatButtons = [...document.querySelectorAll("[data-format]")];
+        function updateFormatSummary() {
+          const formats = formatButtons
+            .filter((button) => button.getAttribute("aria-pressed") === "true")
+            .map((button) => button.dataset.format);
+          const size =
+            formats.length === 2
+              ? "约 2.4 MB"
+              : formats[0] === "TXT"
+                ? "约 1.1 MB"
+                : "约 1.3 MB";
+          document.getElementById("formatSummary").textContent =
+            `${formats.join(" + ")} · ${size}`;
+        }
+        formatButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const selected = button.getAttribute("aria-pressed") === "true";
+            const selectedCount = formatButtons.filter(
+              (item) => item.getAttribute("aria-pressed") === "true",
+            ).length;
+            if (selected && selectedCount === 1) {
+              showToast("至少保留一种下载格式");
+              return;
+            }
+            button.setAttribute("aria-pressed", String(!selected));
+            updateFormatSummary();
+          });
+        });
+
+        document
+          .getElementById("filterType")
+          .addEventListener("change", (event) => {
+            const type = event.target.value;
+            const input = document.getElementById("filterArg");
+            const help = document.getElementById("filterHelp");
+            document.getElementById("filterArgField").hidden = type === "null";
+            if (type === "number") {
+              input.value = "1-128";
+              help.textContent =
+                "支持 13、1-5、2-、-89，可用逗号组合多个表达式。";
+            } else if (type === "baseOnString") {
+              input.value = "星";
+              help.textContent = "仅保留标题中包含输入文字的章节。";
+            } else {
+              help.textContent = "不应用过滤器，保留全部可下载章节。";
+            }
+          });
+        document.getElementById("applyFilter").addEventListener("click", () => {
+          activateTab("download");
+          showToast("已应用筛选：保留 126 章");
+        });
+
+        const customParams = document.getElementById("customParams");
+        const paramsDetails = document.getElementById("paramsDetails");
+        function updateCustomParams() {
+          paramsDetails.open = customParams.checked;
+          paramsDetails.querySelectorAll("input").forEach((input) => {
+            input.disabled = !customParams.checked;
+          });
+        }
+        customParams.addEventListener("change", updateCustomParams);
+        document
+          .getElementById("testSwitch")
+          .addEventListener("change", (event) => {
+            const enabled = event.target.checked;
+            const testButton = document.querySelector(
+              '[data-diagnostic="test"]',
+            );
+            testButton.disabled = !enabled;
+            if (!enabled) setDiagnostic("log");
+          });
+        document
+          .getElementById("resetSettings")
+          .addEventListener("click", () => {
+            document.getElementById("debugSwitch").checked = false;
+            document.getElementById("testSwitch").checked = false;
+            document.querySelector('[data-diagnostic="test"]').disabled = true;
+            setDiagnostic("log");
+            document.getElementById("saveOption").value = "null";
+            customParams.checked = false;
+            const values = [1, 500, 2000];
+            paramsDetails.querySelectorAll("input").forEach((input, index) => {
+              input.value = values[index];
+            });
+            updateCustomParams();
+            showToast("已恢复本页默认设置");
+          });
+        document
+          .getElementById("saveSettings")
+          .addEventListener("click", () => {
+            activateTab("download");
+            showToast("设置已保存（原型演示）");
+          });
+
+        function setDiagnostic(name) {
+          const testEnabled = document.getElementById("testSwitch").checked;
+          const visibleName = name === "test" && !testEnabled ? "log" : name;
+          document.getElementById("diagnosticTest").hidden =
+            visibleName !== "test";
+          document.getElementById("diagnosticLog").hidden =
+            visibleName !== "log";
+          document.getElementById("clearLog").hidden = visibleName !== "log";
+          document
+            .querySelectorAll("[data-diagnostic]")
+            .forEach((button) =>
+              button.setAttribute(
+                "aria-pressed",
+                String(button.dataset.diagnostic === visibleName),
+              ),
+            );
+        }
+        document
+          .querySelectorAll("[data-diagnostic]")
+          .forEach((button) =>
+            button.addEventListener("click", () =>
+              setDiagnostic(button.dataset.diagnostic),
+            ),
+          );
+        document
+          .getElementById("viewRunningLog")
+          .addEventListener("click", () => {
+            setDiagnostic("log");
+            activateTab("diagnostics", true);
+          });
+        document
+          .getElementById("previewChapter")
+          .addEventListener("click", () => {
+            const number = Number(
+              document.getElementById("previewNumber").value,
+            );
+            const preview = document.getElementById("chapterPreview");
+            if (!Number.isInteger(number) || number < 1 || number > 128) {
+              preview.hidden = true;
+              showToast("请输入 1–128 的章节序号");
+              return;
+            }
+            if (number === 5 || number === 68) {
+              preview.hidden = true;
+              showToast("该章节需要登录或订阅，无法预览");
+              return;
+            }
+            preview.querySelector("h4").textContent =
+              number === 1
+                ? "第 1 章 航道尽头的招牌"
+                : `第 ${number} 章 演示章节`;
+            preview.hidden = false;
+          });
+        document.getElementById("clearLog").addEventListener("click", () => {
+          document.getElementById("logView").textContent = "";
+          showToast("日志已清空");
+        });
+        document
+          .getElementById("copyLog")
+          .addEventListener("click", async () => {
+            const text = document.getElementById("logView").textContent;
+            if (!text) {
+              showToast("当前没有可复制的日志");
+              return;
+            }
+            try {
+              await navigator.clipboard.writeText(text);
+              showToast("日志已复制");
+            } catch {
+              const textarea = document.createElement("textarea");
+              textarea.value = text;
+              document.body.appendChild(textarea);
+              textarea.select();
+              const copied = document.execCommand("copy");
+              textarea.remove();
+              showToast(copied ? "日志已复制" : "无法自动复制，请手动选择日志");
+            }
+          });
+
+        document.querySelectorAll("[data-demo-link]").forEach((link) =>
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            showToast("原型仅展示章节状态，不打开外部页面");
+          }),
+        );
+
+        const notes = document.getElementById("designNotes");
+        document
+          .getElementById("openNotes")
+          .addEventListener("click", () => notes.showModal());
+        document
+          .getElementById("closeNotes")
+          .addEventListener("click", () => notes.close());
+        notes.addEventListener("click", (event) => {
+          if (event.target !== notes) return;
+          const bounds = notes.getBoundingClientRect();
+          if (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+          )
+            notes.close();
+        });
+
+        updateCustomParams();
+        setDiagnostic("test");
+        updateFooter();
+      })();
+    </script>
+  </body>
+</html>
