@@ -388,7 +388,8 @@ export async function getFrameContentCondition(
 export async function getFrameContentConditionWithWindow(
   url: string,
   stopCondition: (frame: HTMLIFrameElement) => boolean,
-  sandboxs?: string[]
+  sandboxs?: string[],
+  interval = 1000
 ): Promise<HTMLIFrameElement | null> {
   const frame = document.createElement("iframe");
   frame.src = url;
@@ -398,27 +399,47 @@ export async function getFrameContentConditionWithWindow(
   frame.addEventListener("error", (error) => log.error(error));
 
   log.debug("[debug]getFrameContent:" + url);
+  document.body.appendChild(frame);
   const promise = new Promise((resolve, reject) => {
     if (!frame) {
       reject(new Error("Frame Not Found!"));
     }
 
     let timerId = 0;
-    const loopFunc = () => {
-      if (stopCondition(frame)) {
-        //frame.remove();
-        window.clearInterval(timerId);
-        resolve(frame);
-      }
-    };
-    timerId = window.setInterval(loopFunc, 1000);
-
-    setTimeout(() => {
-      //frame.remove();
+    let timeoutId = 0;
+    let done = false;
+    const cleanup = () => {
       window.clearInterval(timerId);
+      window.clearTimeout(timeoutId);
+    };
+    const loopFunc = () => {
+      if (done) return true;
+      let ready = false;
+      try {
+        ready = stopCondition(frame);
+      } catch (error) {
+        log.debug(error);
+      }
+      if (ready) {
+        //frame.remove();
+        done = true;
+        cleanup();
+        resolve(frame);
+        return true;
+      }
+      return false;
+    };
+    timeoutId = window.setTimeout(() => {
+      if (done) return;
+      done = true;
+      //frame.remove();
+      cleanup();
       reject(new Error("Frame Timeout!"));
     }, 30 * 1000);
+    frame.addEventListener("load", loopFunc);
+    if (!loopFunc()) {
+      timerId = window.setInterval(loopFunc, Math.max(50, interval));
+    }
   }) as Promise<HTMLIFrameElement | null>;
-  document.body.appendChild(frame);
   return promise;
 }

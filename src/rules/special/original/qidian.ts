@@ -1,6 +1,10 @@
 import { getAttachment } from "../../../lib/attachments";
 import { cleanDOM, htmlTrim } from "../../../lib/cleanDOM";
-import { getFrameContentConditionWithWindow, ggetHtmlDOM } from "../../../lib/http";
+import {
+  getFrameContentConditionWithWindow,
+  ggetHtmlDOM,
+  ggetText,
+} from "../../../lib/http";
 import { sleep } from "../../../lib/misc";
 import { rm, rm2 } from "../../../lib/dom";
 import { introDomHandle } from "../../../lib/rule";
@@ -10,6 +14,19 @@ import { Chapter } from "../../../main/Chapter";
 import { Book, BookAdditionalMetadate } from "../../../main/Book";
 import { BaseRuleClass, ChapterParseObject } from "../../../rules";
 import { OCRDecoder } from "../../../lib/decoders/OCRDecoder";
+import {
+  extractQidianContentText,
+  findQidianFockScriptUrls,
+  getQidianMobileChapterUrl,
+  isQidianMobileContentEncrypted,
+  isQidianMobileContentUsable,
+  parseQidianFkp,
+  parseQidianMobileChapterState,
+  QIDIAN_MOBILE_UA,
+} from "./qidianMobile";
+
+/** 传统网页版 iframe 内容检测轮询间隔（ms），缩短识别等待时间 */
+const QIDIAN_FRAME_POLL_INTERVAL = 200;
 
 interface PseudoContentRule {
   selector: string;
@@ -37,8 +54,15 @@ async function ocrContent(
     }
 
     if (ownerWin.document.fonts) {
-      await ownerWin.document.fonts.ready;
-      log.info("[QidianOCR] Fonts ready in content document");
+      const fontsReady = await Promise.race([
+        ownerWin.document.fonts.ready.then(() => true),
+        sleep(5000).then(() => false),
+      ]);
+      if (fontsReady) {
+        log.info("[QidianOCR] Fonts ready in content document");
+      } else {
+        log.warn("[QidianOCR] Fonts still loading after 5s, continue OCR");
+      }
     }
 
     // Get the encrypted font stack from the content element
@@ -640,6 +664,221 @@ function canvasToUint8Array(canvas: HTMLCanvasElement): Uint8Array {
   return bytes;
 }
 
+function getQidianPageWindow(): any {
+  return typeof unsafeWindow === "undefined" ? window : unsafeWindow;
+}
+
+function loadQidianScript(url: string, timeout = 8000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.async = true;
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      script.remove();
+      reject(new Error(`Load script timeout: ${url}`));
+    }, timeout);
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      script.remove();
+      reject(new Error(`Load script failed: ${url}`));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+async function ensureQidianFock(
+  pageWin: any,
+  mobileHtml: string,
+): Promise<any | null> {
+  if (pageWin?.Fock && typeof pageWin.Fock.unlock === "function") {
+    return pageWin.Fock;
+  }
+  for (const url of findQidianFockScriptUrls(mobileHtml)) {
+    try {
+      await loadQidianScript(url);
+    } catch (e) {
+      log.warn(
+        `[Qidian] 加载 Fock 脚本失败: ${e instanceof Error ? e.message : String(e)}`,
+      );
+      continue;
+    }
+    if (pageWin?.Fock && typeof pageWin.Fock.unlock === "function") {
+      return pageWin.Fock;
+    }
+  }
+  return null;
+}
+
+async function decryptQidianMobileContent(
+  content: string,
+  chapterId: string,
+  fkp: string,
+  userGuid: string,
+  mobileHtml: string,
+): Promise<string | null> {
+  const pageWin = getQidianPageWindow();
+  const Fock = await ensureQidianFock(pageWin, mobileHtml);
+  if (!Fock) {
+    log.warn("[Qidian] 未找到 Fock 解密库");
+    return null;
+  }
+  try {
+    Fock.initialize();
+    Fock.setupUserKey(String(userGuid));
+    const fkpData = parseQidianFkp(fkp);
+    if (fkpData) {
+      Fock.addKeypool(fkpData.key, fkpData.version);
+    } else if (fkp && typeof pageWin.eval === "function") {
+      pageWin.eval(atob(fkp));
+    }
+    return await new Promise<string>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        reject(new Error("Fock unlock timeout"));
+      }, 10 * 1000);
+      Fock.unlock(content, String(chapterId), (code: number, text?: string) => {
+        window.clearTimeout(timer);
+        if (code === 0 && typeof text === "string") {
+          resolve(text);
+        } else {
+          reject(new Error(`Fock unlock failed: ${code}`));
+        }
+      });
+    });
+  } catch (e) {
+    log.warn(
+      `[Qidian] 手机版章节解密失败: ${e instanceof Error ? e.message : String(e)}`,
+    );
+    return null;
+  }
+}
+
+/**
+ * 优先从手机版章节页（m.qidian.com）提取正文。
+ * 手机版页面的 SSR 数据里直接包含章节内容；免费章节为明文 HTML，
+ * 付费章节为 Fock 加密的 base64，可用页面自带的 Fock 库解密为明文。
+ */
+async function getQidianMobileChapter(
+  chapterUrl: string,
+  fallbackChapterName: string | null,
+  options?: chapterOptions,
+): Promise<ChapterParseObject | null> {
+  const mobileUrl = getQidianMobileChapterUrl(chapterUrl);
+  if (!mobileUrl) {
+    return null;
+  }
+
+  const startedAt = performance.now();
+  const html = await ggetText(mobileUrl, undefined, {
+    headers: { "User-Agent": QIDIAN_MOBILE_UA },
+    timeout: 15000,
+  });
+  if (!html) {
+    log.warn("[Qidian] 手机版章节页抓取失败");
+    return null;
+  }
+
+  const state = parseQidianMobileChapterState(html);
+  if (!state) {
+    log.warn("[Qidian] 手机版章节页未解析到章节数据");
+    return null;
+  }
+
+  const info = state.chapterInfo;
+  if (!isQidianMobileContentUsable(info)) {
+    log.warn("[Qidian] 手机版章节内容不可用（未购买或试读）");
+    return null;
+  }
+
+  let contentHtml = info.content ?? "";
+  if (isQidianMobileContentEncrypted(info)) {
+    const chapterId = String(
+      info.chapterId ??
+        options?.chapterId ??
+        chapterUrl.match(/\/chapter\/\d+\/(\d+)/)?.[1] ??
+        "",
+    );
+    const ywguidMatch = document.cookie.match(/(?:^|; )ywguid=([^;]*)/);
+    const userGuid =
+      state.userGuid ||
+      (ywguidMatch ? decodeURIComponent(ywguidMatch[1]) : "");
+    const decrypted = await decryptQidianMobileContent(
+      contentHtml,
+      chapterId,
+      info.fkp ?? "",
+      userGuid,
+      html,
+    );
+    if (!decrypted) {
+      return null;
+    }
+    contentHtml = decrypted;
+  }
+
+  if (extractQidianContentText(contentHtml).length < 20) {
+    log.warn("[Qidian] 手机版章节正文过短，回退到网页版");
+    return null;
+  }
+
+  const contentMain = document.createElement("main");
+  contentMain.innerHTML = contentHtml;
+  const { dom, text, images } = await cleanDOM(contentMain, "TM");
+  htmlTrim(dom);
+
+  const content = document.createElement("div");
+  content.appendChild(dom);
+  rm2([/^谷[\u4e00-\u9fa5]{0,1}$/gm], content);
+  let contentText = text;
+
+  const authorSay = info.authorWords?.content?.trim();
+  if (authorSay) {
+    const authorSayWrap = document.createElement("div");
+    for (const line of authorSay.split(/\r?\n+/)) {
+      if (!line.trim()) continue;
+      const p = document.createElement("p");
+      p.textContent = line;
+      authorSayWrap.appendChild(p);
+    }
+    const {
+      dom: authorDom,
+      text: authorText,
+      images: authorImages,
+    } = await cleanDOM(authorSayWrap, "TM");
+    htmlTrim(authorDom);
+    authorDom.className = "authorSay";
+
+    const hr = document.createElement("hr");
+    content.appendChild(hr);
+    content.appendChild(authorDom);
+    contentText = contentText + "\n\n" + "-".repeat(10) + "\n\n" + authorText;
+    images.push(...authorImages);
+  }
+
+  const chapterName = info.chapterName?.trim() || fallbackChapterName || "";
+  log.info(
+    `[Qidian] 手机版章节提取成功，用时 ${Math.round(performance.now() - startedAt)}ms: ${chapterName}`,
+  );
+
+  return {
+    chapterName,
+    contentRaw: content,
+    contentText,
+    contentHTML: content,
+    contentImages: images,
+    additionalMetadate: null,
+  };
+}
+
 export class Qidian extends BaseRuleClass {
   public constructor() {
     super();
@@ -969,18 +1208,40 @@ export class Qidian extends BaseRuleClass {
       additionalMetadate: null,
     };
 
+    // 优先手机版页面提取（明文、无需 OCR），失败时回退到传统网页版提取
+    try {
+      const mobileChapter = await getQidianMobileChapter(
+        chapterUrl,
+        chapterName,
+        options,
+      );
+      if (mobileChapter) {
+        return mobileChapter;
+      }
+    } catch (e) {
+      log.warn(
+        `[Qidian] 手机版章节提取异常，回退到网页版: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+    log.info("[Qidian] 使用传统网页版章节提取");
+
     async function getChapter(): Promise<ChapterParseObject> {
       let doc;
       let html = null;
       if (isVIP) {
-        html = await getFrameContentConditionWithWindow(chapterUrl, (frame) => {
-          const doc = frame.contentWindow?.document ?? null;
-          if (doc) {
-            return doc.querySelectorAll(".content-text").length !== 0;
-          } else {
-            return false;
-          }
-        });
+        html = await getFrameContentConditionWithWindow(
+          chapterUrl,
+          (frame) => {
+            const doc = frame.contentWindow?.document ?? null;
+            if (doc) {
+              return doc.querySelectorAll(".content-text").length !== 0;
+            } else {
+              return false;
+            }
+          },
+          undefined,
+          QIDIAN_FRAME_POLL_INTERVAL,
+        );
         doc = html?.contentWindow?.document ?? null;
       } else {
         doc = await ggetHtmlDOM(chapterUrl, charset);
