@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.3.1309
+// @version        5.3.1312
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -7621,7 +7621,7 @@ var FilterTab_code = `<div class="nd-filter-setting">
     <span class="nd-setting-copy"><strong>只显示符合条件的章节</strong><small>需要查看全部状态色时，请关闭此项</small></span>
     <mdui-switch :checked="hiddenBad" @change="hiddenBad = \$event.target.checked" @click.stop></mdui-switch>
   </div>
-  <chapter-list>
+  <chapter-list></chapter-list>
 </div>
 `;
 // Exports
@@ -8432,12 +8432,12 @@ var setting_code = `<div class="nd-ui-root">
         </button>
       </nav>
 
-      <download-panel v-if="openStatus === 'true' && setting.currentTab === 'download'" id="nd-view-download" :setting="setting" :filter-setting="setting.filterSetting" @start="startDownload" @adjust-chapters="activateTab('chapters')" @adjust-settings="activateTab('settings')" @background="closePanel(true)" @view-logs="viewLogs">
+      <download-panel v-if="openStatus === 'true' && setting.currentTab === 'download'" id="nd-view-download" :setting="setting" :filter-setting="setting.filterSetting" @start="startDownload" @adjust-chapters="activateTab('chapters')" @adjust-settings="activateTab('settings')" @background="closePanel(true)" @view-logs="viewLogs"></download-panel>
 
       <section v-if="openStatus === 'true' && setting.currentTab === 'chapters'" id="nd-view-chapters" class="nd-tab-view" role="tabpanel">
         <div class="nd-view-scroller">
           <div class="nd-view">
-            <filter-tab :key="filterResetKey" @filterupdate="saveFilter">
+            <filter-tab :key="filterResetKey" @filterupdate="saveFilter"></filter-tab>
           </div>
         </div>
         <footer class="nd-panel-footer">
@@ -8513,8 +8513,8 @@ var setting_code = `<div class="nd-ui-root">
             <p v-if="!setting.enableTestPage" class="nd-hint">
               测试视图已在设置中关闭，运行日志仍可查看。
             </p>
-            <test-ui v-if="setting.enableTestPage && diagnosticTab === 'test'">
-            <log-ui v-else>
+            <test-ui v-if="setting.enableTestPage && diagnosticTab === 'test'"></test-ui>
+            <log-ui v-else></log-ui>
           </div>
         </div>
         <footer class="nd-panel-footer">
