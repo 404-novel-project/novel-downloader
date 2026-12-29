@@ -806,18 +806,47 @@
         justify-content: space-between;
         gap: 20px;
       }
-      .progress-heading h3 {
-        margin: 0 0 6px;
-        font-size: 22px;
+      .eta-block {
+        min-width: 0;
       }
-      .progress-heading p {
-        margin: 0;
+      .eta-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         color: var(--on-surface-variant);
-        font-size: 13px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .eta-label .icon {
+        width: 18px;
+        height: 18px;
+      }
+      .eta-value {
+        display: flex;
+        align-items: baseline;
+        margin-top: 9px;
+        color: var(--on-surface);
+        font-size: clamp(52px, 8cqw, 68px);
+        font-weight: 700;
+        line-height: 0.95;
+        letter-spacing: -0.06em;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .eta-value > span {
+        margin-right: 7px;
+        font-size: 0.32em;
+        letter-spacing: 0;
+      }
+      .eta-value small {
+        margin-left: 7px;
+        font-size: 0.3em;
+        font-weight: 650;
+        letter-spacing: 0;
       }
       .progress-percent {
         color: var(--primary);
-        font-size: clamp(52px, 9cqw, 76px);
+        font-size: clamp(48px, 7cqw, 64px);
         font-weight: 700;
         line-height: 0.95;
         letter-spacing: -0.07em;
@@ -1040,91 +1069,218 @@
         gap: 12px;
         margin: 20px 0 12px;
       }
-      .chapter-summary strong {
+      .chapter-summary > strong {
         margin-right: auto;
-        font-size: 14px;
+        font-size: 15px;
       }
-      .legend {
+      .chapter-view-switch {
         display: inline-flex;
-        align-items: center;
-        gap: 5px;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--surface-container);
+      }
+      .chapter-view-switch button {
+        min-height: 38px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: 999px;
+        color: var(--on-surface-variant);
+        background: transparent;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .chapter-view-switch button[aria-pressed="true"] {
+        color: var(--on-primary-container);
+        background: var(--primary-container);
+      }
+      .status-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .status-count {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        min-height: 66px;
+        padding: 9px 13px;
+        border: 2px solid transparent;
+        border-radius: 17px;
+        color: var(--on-surface);
+        background: var(--surface-container);
+        text-align: left;
+      }
+      .status-count strong {
+        font-size: 22px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .status-count span {
+        margin-top: 6px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .status-count[aria-pressed="true"] {
+        border-color: var(--primary);
+      }
+      .status-count.is-good {
+        background: #c9eed3;
+        color: #072510;
+      }
+      .status-count.is-warning {
+        background: #ffdea8;
+        color: #2a1700;
+      }
+      .status-count.is-locked {
+        background: #ffdad6;
+        color: #410002;
+      }
+      .status-filter-help {
+        margin: 0 2px 14px;
         color: var(--on-surface-variant);
         font-size: 11px;
-        white-space: nowrap;
-      }
-      .legend .icon {
-        width: 15px;
-        height: 15px;
       }
       .volume-label {
-        margin: 22px 0 8px;
+        margin: 20px 0 9px;
         color: var(--on-surface-variant);
         font-size: 12px;
         font-weight: 650;
       }
-      .chapter-list {
+      .chapter-items {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .chapter-item {
+        --tile-bg: #c9eed3;
+        --tile-fg: #072510;
+        --tile-accent: #146c2e;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "number state" "name name";
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        min-height: 88px;
+        padding: 12px 14px;
+        border-radius: 17px 17px 17px 6px;
+        color: var(--tile-fg);
+        background: var(--tile-bg);
+        text-decoration: none;
+        transition:
+          border-radius 160ms ease,
+          filter 160ms ease;
+      }
+      .chapter-item:hover {
+        filter: brightness(0.97);
+      }
+      .chapter-item:active {
+        border-radius: 10px;
+      }
+      .chapter-item.is-warning {
+        --tile-bg: #ffdea8;
+        --tile-fg: #2a1700;
+        --tile-accent: #714600;
+      }
+      .chapter-item.is-locked {
+        --tile-bg: #ffdad6;
+        --tile-fg: #410002;
+        --tile-accent: #a50f1b;
+      }
+      .chapter-number {
+        grid-area: number;
+        font-size: 13px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+      }
+      .chapter-name {
+        grid-area: name;
+        display: -webkit-box;
+        overflow: hidden;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.45;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .chapter-state {
+        grid-area: state;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--tile-accent);
+        font-size: 10px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .chapter-state .icon {
+        width: 16px;
+        height: 16px;
+      }
+      .device[data-theme="dark"] .chapter-item {
+        --tile-bg: #0d3b23;
+        --tile-fg: #c8f0d2;
+        --tile-accent: #c8f0d2;
+      }
+      .device[data-theme="dark"] .chapter-item.is-warning {
+        --tile-bg: #4a2d00;
+        --tile-fg: #ffdea8;
+        --tile-accent: #ffdea8;
+      }
+      .device[data-theme="dark"] .chapter-item.is-locked {
+        --tile-bg: #4e1414;
+        --tile-fg: #ffdad6;
+        --tile-accent: #ffb4ab;
+      }
+      .device[data-theme="dark"] .status-count.is-good {
+        background: #0d3b23;
+        color: #c8f0d2;
+      }
+      .device[data-theme="dark"] .status-count.is-warning {
+        background: #4a2d00;
+        color: #ffdea8;
+      }
+      .device[data-theme="dark"] .status-count.is-locked {
+        background: #4e1414;
+        color: #ffdad6;
+      }
+      .chapter-groups[data-layout="list"] .chapter-items {
+        display: block;
         overflow: hidden;
         border: 1px solid var(--outline-variant);
         border-radius: 20px;
       }
-      .chapter-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 10px;
-        min-height: 56px;
-        padding: 8px 14px;
+      .chapter-groups[data-layout="list"] .chapter-item {
+        grid-template-columns: 46px minmax(0, 1fr) auto;
+        grid-template-areas: "number name state";
+        min-height: 58px;
+        padding: 9px 14px;
         border-bottom: 1px solid var(--outline-variant);
+        border-radius: 0;
+        color: var(--on-surface);
+        background: transparent;
+        box-shadow: inset 4px 0 var(--tile-accent);
       }
-      .chapter-row:last-child {
+      .chapter-groups[data-layout="list"] .chapter-item:last-child {
         border-bottom: 0;
       }
-      .chapter-row[open],
-      .chapter-row:hover {
-        background: var(--surface-low);
-      }
-      .chapter-link {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-        min-width: 0;
-        min-height: 44px;
-        color: var(--on-surface);
-        text-decoration: none;
-      }
-      .chapter-link > .icon {
-        width: 19px;
-        height: 19px;
-        color: var(--primary);
-      }
-      .chapter-name {
+      .chapter-groups[data-layout="list"] .chapter-name {
+        display: block;
         overflow: hidden;
-        font-size: 13px;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .chapter-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        color: var(--on-surface-variant);
+      .chapter-groups[data-layout="list"] .chapter-state {
         font-size: 11px;
-        white-space: nowrap;
       }
-      .chapter-status .icon {
-        width: 16px;
-        height: 16px;
-      }
-      .chapter-row.is-locked {
+      .chapter-empty {
+        margin: 32px 0;
         color: var(--on-surface-variant);
-        background: var(--surface-low);
-      }
-      .chapter-row.is-locked .chapter-link > .icon,
-      .chapter-row.is-warning .chapter-link > .icon {
-        color: var(--on-surface-variant);
-      }
-      .chapter-row.is-warning .chapter-status {
-        color: var(--on-tertiary-container);
+        font-size: 13px;
+        text-align: center;
       }
 
       /* 诊断页 */
@@ -1260,6 +1416,22 @@
       .fab .icon {
         width: 25px;
         height: 25px;
+      }
+      .fab-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        line-height: 1.15;
+      }
+      .fab-copy > span {
+        font-size: 14px;
+      }
+      .fab-copy small {
+        color: inherit;
+        font-size: 11px;
+        font-weight: 650;
+        opacity: 0.82;
       }
       @keyframes fab-in {
         from {
@@ -1507,20 +1679,39 @@
           grid-template-columns: 1fr;
         }
         .chapter-summary {
-          flex-wrap: wrap;
+          gap: 8px;
         }
-        .chapter-summary strong {
-          flex: 1 0 100%;
+        .chapter-summary > strong {
+          font-size: 14px;
         }
-        .chapter-row {
+        .chapter-view-switch button {
+          min-height: 40px;
+          padding: 0 10px;
+        }
+        .status-strip {
+          gap: 6px;
+        }
+        .status-count {
+          min-height: 62px;
+          padding: 8px 10px;
+        }
+        .status-count strong {
+          font-size: 20px;
+        }
+        .chapter-items {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .chapter-item {
+          min-height: 90px;
+          padding: 12px;
+        }
+        .chapter-groups[data-layout="list"] .chapter-item {
+          grid-template-columns: 38px minmax(0, 1fr) auto;
           min-height: 60px;
-          padding: 8px 12px;
+          padding: 9px 12px;
         }
         .chapter-name {
           font-size: 13px;
-        }
-        .chapter-status span {
-          display: none;
         }
         .panel-footer {
           padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
@@ -1543,8 +1734,11 @@
         .progress-heading {
           align-items: center;
         }
-        .progress-heading h3 {
-          font-size: 20px;
+        .eta-value {
+          font-size: 52px;
+        }
+        .progress-percent {
+          font-size: 50px;
         }
         .progress-stats {
           gap: 8px;
@@ -1596,7 +1790,7 @@
         .format-copy small {
           font-size: 10px;
         }
-        .legend {
+        .status-count span {
           font-size: 10px;
         }
         .preview-controls {
@@ -2035,11 +2229,18 @@
                   <span class="section-value">54 / 128 章</span>
                 </div>
                 <div class="progress-heading">
-                  <div>
-                    <h3>正在离港</h3>
-                    <p>预计还需 3 分钟</p>
+                  <div class="eta-block">
+                    <span class="eta-label"
+                      ><svg class="icon"><use href="#i-clock" /></svg
+                      >预计剩余时间</span
+                    >
+                    <div class="eta-value">
+                      <span>约</span>3<small>分钟</small>
+                    </div>
                   </div>
-                  <div class="progress-percent">42<small>%</small></div>
+                  <div class="progress-percent" aria-label="已下载 42%">
+                    42<small>%</small>
+                  </div>
                 </div>
                 <svg
                   class="wave-progress"
@@ -2050,6 +2251,7 @@
                   aria-valuemin="0"
                   aria-valuemax="100"
                   aria-valuenow="42"
+                  aria-valuetext="已下载 54 章，剩余 72 章，预计还需 3 分钟"
                 >
                   <path
                     class="wave-track"
@@ -2158,89 +2360,86 @@
               </label>
 
               <div class="chapter-summary">
-                <strong>章节预览</strong>
-                <span class="legend"
-                  ><svg class="icon"><use href="#i-check-circle" /></svg
-                  >可下载</span
+                <strong>章节状态总览</strong>
+                <div
+                  class="chapter-view-switch"
+                  role="group"
+                  aria-label="章节显示方式"
                 >
-                <span class="legend"
-                  ><svg class="icon"><use href="#i-warning" /></svg>需注意</span
-                >
-                <span class="legend"
-                  ><svg class="icon"><use href="#i-lock" /></svg>已排除</span
-                >
-              </div>
-              <h4 class="volume-label">第一卷 · 离港</h4>
-              <div class="chapter-list">
-                <div class="chapter-row" title="章节序号：1">
-                  <a class="chapter-link" href="#chapter-1" data-demo-link
-                    ><svg class="icon"><use href="#i-check-circle" /></svg
-                    ><span class="chapter-name">第 1 章 航道尽头的招牌</span></a
-                  ><span class="chapter-status">可下载</span>
-                </div>
-                <div class="chapter-row" title="章节序号：2">
-                  <a class="chapter-link" href="#chapter-2" data-demo-link
-                    ><svg class="icon"><use href="#i-check-circle" /></svg
-                    ><span class="chapter-name">第 2 章 没有登记的船</span></a
-                  ><span class="chapter-status">可下载</span>
-                </div>
-                <div class="chapter-row is-warning" title="章节序号：3">
-                  <a class="chapter-link" href="#chapter-3" data-demo-link
-                    ><svg class="icon"><use href="#i-warning" /></svg
-                    ><span class="chapter-name">第 3 章 一张过期的星图</span></a
-                  ><span class="chapter-status"
-                    ><svg class="icon"><use href="#i-warning" /></svg
-                    ><span>需注意</span></span
+                  <button
+                    type="button"
+                    data-chapter-layout="matrix"
+                    aria-pressed="true"
                   >
-                </div>
-                <div class="chapter-row" title="章节序号：4">
-                  <a class="chapter-link" href="#chapter-4" data-demo-link
-                    ><svg class="icon"><use href="#i-check-circle" /></svg
-                    ><span class="chapter-name"
-                      >第 4 章 来自雨云的修理单</span
-                    ></a
-                  ><span class="chapter-status">可下载</span>
-                </div>
-                <div class="chapter-row is-locked" title="章节序号：5">
-                  <a class="chapter-link" href="#chapter-5" data-demo-link
-                    ><svg class="icon"><use href="#i-lock" /></svg
-                    ><span class="chapter-name"
-                      >第 5 章 旅客留下的黑匣子</span
-                    ></a
-                  ><span class="chapter-status"
-                    ><svg class="icon"><use href="#i-lock" /></svg
-                    ><span>需订阅</span></span
+                    状态矩阵
+                  </button>
+                  <button
+                    type="button"
+                    data-chapter-layout="list"
+                    aria-pressed="false"
                   >
+                    列表
+                  </button>
                 </div>
               </div>
-              <h4 class="volume-label">第二卷 · 静默轨道</h4>
-              <div class="chapter-list">
-                <div class="chapter-row" title="章节序号：66">
-                  <a class="chapter-link" href="#chapter-66" data-demo-link
-                    ><svg class="icon"><use href="#i-check-circle" /></svg
-                    ><span class="chapter-name">第 66 章 失重温室</span></a
-                  ><span class="chapter-status">可下载</span>
-                </div>
-                <div class="chapter-row" title="章节序号：67">
-                  <a class="chapter-link" href="#chapter-67" data-demo-link
-                    ><svg class="icon"><use href="#i-check-circle" /></svg
-                    ><span class="chapter-name"
-                      >第 67 章 把月亮拧回原位</span
-                    ></a
-                  ><span class="chapter-status">可下载</span>
-                </div>
-                <div class="chapter-row is-locked" title="章节序号：68">
-                  <a class="chapter-link" href="#chapter-68" data-demo-link
-                    ><svg class="icon"><use href="#i-lock" /></svg
-                    ><span class="chapter-name"
-                      >第 68 章 无人回应的港口</span
-                    ></a
-                  ><span class="chapter-status"
-                    ><svg class="icon"><use href="#i-lock" /></svg
-                    ><span>需登录</span></span
-                  >
-                </div>
+              <div
+                class="status-strip"
+                role="group"
+                aria-label="按章节状态筛选"
+              >
+                <button
+                  type="button"
+                  class="status-count"
+                  data-status-filter="all"
+                  aria-pressed="true"
+                  title="显示全部章节"
+                >
+                  <strong>128</strong><span>全部章节</span>
+                </button>
+                <button
+                  type="button"
+                  class="status-count is-good"
+                  data-status-filter="good"
+                  aria-pressed="false"
+                  title="只显示正常章节"
+                >
+                  <strong>124</strong><span>正常</span>
+                </button>
+                <button
+                  type="button"
+                  class="status-count is-warning"
+                  data-status-filter="warning"
+                  aria-pressed="false"
+                  title="只显示需注意章节"
+                >
+                  <strong>2</strong><span>需注意</span>
+                </button>
+                <button
+                  type="button"
+                  class="status-count is-locked"
+                  data-status-filter="locked"
+                  aria-pressed="false"
+                  title="只显示已排除章节"
+                >
+                  <strong>2</strong><span>已排除</span>
+                </button>
               </div>
+              <p class="status-filter-help">
+                点按统计色块筛选；绿色可下载，黄色需注意，红色已排除。
+              </p>
+              <div
+                class="chapter-groups"
+                id="chapterGroups"
+                data-layout="matrix"
+              ></div>
+              <p class="chapter-empty" id="chapterEmpty" hidden>
+                当前筛选条件下没有章节。
+              </p>
+              <noscript
+                ><p class="chapter-empty">
+                  请启用 JavaScript 查看完整章节状态矩阵。
+                </p></noscript
+              >
             </section>
 
             <section
@@ -2434,7 +2633,7 @@
               </button>
             </div>
             <div class="footer-group" data-footer="download-running" hidden>
-              <span class="footer-note">已下载 54 / 128 章</span>
+              <span class="footer-note">还剩 72 章 · 约 3 分钟</span>
               <button type="button" class="btn btn-text" id="viewRunningLog">
                 查看日志
               </button>
@@ -2485,9 +2684,17 @@
           >
             <svg class="icon"><use href="#i-settings" /></svg>
           </button>
-          <button type="button" class="fab" id="openPanelFab">
-            <svg class="icon"><use href="#i-download" /></svg
-            ><span id="fabLabel">下载</span>
+          <button
+            type="button"
+            class="fab"
+            id="openPanelFab"
+            aria-label="打开下载器"
+          >
+            <svg class="icon"><use id="fabIcon" href="#i-download" /></svg>
+            <span class="fab-copy"
+              ><span id="fabLabel">下载</span
+              ><small id="fabEta" hidden>约剩 3 分钟</small></span
+            >
           </button>
         </div>
         <div
@@ -2549,7 +2756,7 @@
 
         <h3>视觉语言</h3>
         <p>
-          墨青负责主要动作，浅青色承载识别与进度，紫丁香只用于格式选择，琥珀色只强调可下载章节数和完成状态。大面积非对称圆角与波形进度条承担
+          墨青负责主要动作，浅青色承载识别与进度，紫丁香只用于格式选择，琥珀色用于章节提醒、可下载章节数和完成状态。大面积非对称圆角与波形进度条承担
           Expressive 特征；设置项、章节列表和日志不重复堆叠卡片。
         </p>
         <div class="swatches" aria-label="核心色板">
@@ -2595,7 +2802,7 @@
             标题、标签页、内容、底部操作区分层；只有中间内容滚动，主按钮不会随长列表滚出屏幕。
           </li>
           <li>
-            章节由桌面双列/多列改为稳定单列，锁定、警告、可下载状态同时使用图标和文字，不只靠红绿颜色。
+            章节默认使用桌面三列、手机双列的整格状态色矩阵，可切换为紧凑列表；锁定、警告、可下载状态同时使用图标和文字，不只靠颜色。
           </li>
           <li>
             适配
@@ -2612,8 +2819,8 @@
           <div class="note-block">
             <strong><code>button.html</code></strong>
             <p>
-              两个悬浮按钮合并为右下角的扩展 FAB 与小型设置 FAB；下载中把 FAB
-              文案切换为章节进度。
+              两个悬浮按钮合并为右下角的扩展 FAB 与小型设置
+              FAB；下载中同时显示剩余章节和预计剩余时间。
             </p>
           </div>
           <div class="note-block">
@@ -2626,14 +2833,14 @@
           <div class="note-block">
             <strong><code>ChapterList</code></strong>
             <p>
-              保留章节序号、标题、原链接与过滤状态；不再用整块红绿底色铺满章节网格。
+              保留原方案整格状态色的扫读效率，默认展示完整章节矩阵；增加状态计数筛选、列表切换，并保留章节序号、标题和原链接。
             </p>
           </div>
           <div class="note-block">
             <strong><code>progress.html</code></strong>
             <p>
-              保留完成数、总数、预计时间与百分比，升级为 M3 Expressive
-              波形线性进度。
+              保留完成数、总数、预计时间与百分比；剩余时间与百分比同屏大号显示，搭配
+              M3 Expressive 波形进度，收起后仍可在 FAB 查看。
             </p>
           </div>
         </div>
@@ -2709,12 +2916,32 @@
               String(button.dataset.state === state),
             ),
           );
+          const fabButton = document.getElementById("openPanelFab");
           document.getElementById("fabLabel").textContent =
             state === "running"
-              ? "54 / 128"
+              ? "还剩 72 章"
               : state === "done"
                 ? "已完成"
                 : "下载";
+          document.getElementById("fabEta").hidden = state !== "running";
+          document
+            .getElementById("fabIcon")
+            .setAttribute(
+              "href",
+              state === "running"
+                ? "#i-clock"
+                : state === "done"
+                  ? "#i-check-circle"
+                  : "#i-download",
+            );
+          fabButton.setAttribute(
+            "aria-label",
+            state === "running"
+              ? "下载中：已完成 54 章，剩余 72 章，预计还需 3 分钟。点击查看进度"
+              : state === "done"
+                ? "下载已完成，点击查看结果"
+                : "打开下载器",
+          );
           updateFooter();
         }
 
@@ -3006,6 +3233,109 @@
               showToast(copied ? "日志已复制" : "无法自动复制，请手动选择日志");
             }
           });
+
+        const chapterGroups = document.getElementById("chapterGroups");
+        const chapterTitles = new Map([
+          [1, "航道尽头的招牌"],
+          [2, "没有登记的船"],
+          [3, "一张过期的星图"],
+          [4, "来自雨云的修理单"],
+          [5, "旅客留下的黑匣子"],
+          [6, "引力以外的来信"],
+          [7, "修理一颗冷却的星"],
+          [8, "失物招领处没有地球"],
+          [9, "雾中导航"],
+          [66, "失重温室"],
+          [67, "把月亮拧回原位"],
+          [68, "无人回应的港口"],
+          [109, "时间长河里的回声"],
+        ]);
+        const warningChapters = new Set([3, 109]);
+        const lockedChapters = new Map([
+          [5, "需订阅"],
+          [68, "需登录"],
+        ]);
+        let currentVolume;
+
+        for (let number = 1; number <= 128; number += 1) {
+          if (number === 1 || number === 66) {
+            currentVolume = document.createElement("section");
+            currentVolume.dataset.volume = "";
+            const heading = document.createElement("h4");
+            heading.className = "volume-label";
+            heading.textContent =
+              number === 1 ? "第一卷 · 离港" : "第二卷 · 静默轨道";
+            const items = document.createElement("div");
+            items.className = "chapter-items";
+            currentVolume.append(heading, items);
+            chapterGroups.appendChild(currentVolume);
+          }
+
+          const status = lockedChapters.has(number)
+            ? "locked"
+            : warningChapters.has(number)
+              ? "warning"
+              : "good";
+          const stateText =
+            lockedChapters.get(number) ||
+            (status === "warning" ? "需注意" : "可下载");
+          const title = chapterTitles.get(number) || `示例章节 ${number}`;
+          const icon =
+            status === "locked"
+              ? "i-lock"
+              : status === "warning"
+                ? "i-warning"
+                : "i-check-circle";
+          const link = document.createElement("a");
+          link.className = `chapter-item is-${status}`;
+          link.href = `#chapter-${number}`;
+          link.title = `章节序号：${number}`;
+          link.dataset.demoLink = "";
+          link.dataset.status = status;
+          link.setAttribute(
+            "aria-label",
+            `第 ${number} 章 ${title}，${stateText}`,
+          );
+          link.innerHTML = `<span class="chapter-number">${String(number).padStart(3, "0")}</span><span class="chapter-name">${title}</span><span class="chapter-state"><svg class="icon" aria-hidden="true"><use href="#${icon}" /></svg><span>${stateText}</span></span>`;
+          currentVolume.querySelector(".chapter-items").appendChild(link);
+        }
+
+        document.querySelectorAll("[data-chapter-layout]").forEach((button) => {
+          button.addEventListener("click", () => {
+            chapterGroups.dataset.layout = button.dataset.chapterLayout;
+            document
+              .querySelectorAll("[data-chapter-layout]")
+              .forEach((item) =>
+                item.setAttribute("aria-pressed", String(item === button)),
+              );
+          });
+        });
+        document.querySelectorAll("[data-status-filter]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const filter = button.dataset.statusFilter;
+            document
+              .querySelectorAll("[data-status-filter]")
+              .forEach((item) =>
+                item.setAttribute("aria-pressed", String(item === button)),
+              );
+            let visibleCount = 0;
+            document.querySelectorAll(".chapter-item").forEach((item) => {
+              item.hidden = filter !== "all" && item.dataset.status !== filter;
+              if (!item.hidden) visibleCount += 1;
+            });
+            document.querySelectorAll("[data-volume]").forEach((volume) => {
+              volume.hidden = ![
+                ...volume.querySelectorAll(".chapter-item"),
+              ].some((item) => !item.hidden);
+            });
+            document.getElementById("chapterEmpty").hidden = visibleCount !== 0;
+            showToast(
+              filter === "all"
+                ? "显示全部 128 章"
+                : `当前显示 ${visibleCount} 章`,
+            );
+          });
+        });
 
         document.querySelectorAll("[data-demo-link]").forEach((link) =>
           link.addEventListener("click", (event) => {
