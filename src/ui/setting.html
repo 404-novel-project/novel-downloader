@@ -1,52 +1,175 @@
-<div>
-  <mdui-dialog
-    v-bind:open="openStatus === 'true'"
-    headline="设置"
-    close-on-esc
-    v-on:closed="onSettingClosed($event)"
-    class="nd-setting-dialog"
+<div class="nd-ui-root">
+  <div
+    v-show="openStatus === 'true'"
+    class="nd-overlay"
+    @keydown="onPanelKeydown"
   >
-    <div id="nd-setting" class="nd-setting">
-      <mdui-tabs
-        v-bind:value="setting.currentTab"
-        v-on:change="onTabChange"
-        variant="secondary"
-        full-width
+    <button
+      type="button"
+      class="nd-scrim"
+      tabindex="-1"
+      aria-label="关闭下载器"
+      @click="closePanel()"
+    ></button>
+    <section
+      ref="panelRef"
+      class="nd-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="nd-panel-title"
+      @click.stop
+    >
+      <div class="nd-grab-handle" aria-hidden="true"></div>
+      <header class="nd-panel-header">
+        <span class="nd-app-symbol"
+          ><svg class="nd-icon"><use href="#nd-i-book" /></svg
+        ></span>
+        <div class="nd-panel-heading">
+          <h2 id="nd-panel-title">小说下载器</h2>
+          <p>小说下载与章节管理</p>
+        </div>
+        <button
+          type="button"
+          class="nd-icon-button nd-header-action"
+          id="nd-panel-close"
+          aria-label="关闭下载器"
+          title="关闭"
+          @click="closePanel()"
+        >
+          <svg class="nd-icon"><use href="#nd-i-close" /></svg>
+        </button>
+      </header>
+
+      <nav class="nd-primary-tabs" role="tablist" aria-label="下载器功能">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          class="nd-tab"
+          role="tab"
+          :data-tab="tab.key"
+          :aria-selected="setting.currentTab === tab.key"
+          :aria-controls="`nd-view-${tab.key}`"
+          :tabindex="setting.currentTab === tab.key ? 0 : -1"
+          @click="activateTab(tab.key)"
+          @keydown="onTabKeydown($event, tab.key)"
+        >
+          <svg class="nd-icon"><use :href="tab.icon" /></svg
+          ><span>{{ tab.label }}</span>
+        </button>
+      </nav>
+
+      <download-panel
+        v-if="openStatus === 'true' && setting.currentTab === 'download'"
+        id="nd-view-download"
+        :setting="setting"
+        :filter-setting="setting.filterSetting"
+        @start="startDownload"
+        @adjust-chapters="activateTab('chapters')"
+        @adjust-settings="activateTab('settings')"
+        @background="closePanel(true)"
+        @view-logs="viewLogs"
+      />
+
+      <section
+        v-if="openStatus === 'true' && setting.currentTab === 'chapters'"
+        id="nd-view-chapters"
+        class="nd-tab-view"
+        role="tabpanel"
       >
-        <mdui-tab value="tab-1">基本设置</mdui-tab>
-        <mdui-tab value="tab-2">自定义筛选条件</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-3">抓取测试</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-4">日志</mdui-tab>
+        <div class="nd-view-scroller">
+          <div class="nd-view">
+            <filter-tab :key="filterResetKey" @filterupdate="saveFilter" />
+          </div>
+        </div>
+        <footer class="nd-panel-footer">
+          <div class="nd-footer-group">
+            <span class="nd-footer-note">应用后返回下载摘要</span
+            ><button
+              type="button"
+              class="nd-btn nd-btn-primary"
+              @click="applyFilter"
+            >
+              应用筛选
+            </button>
+          </div>
+        </footer>
+      </section>
 
-        <mdui-tab-panel id="nd-setting-tab-1" slot="panel" value="tab-1" class="tab-panel">
-          <div class="setting-section">
-            <div class="setting-switches">
-              <div class="setting-item" @click="setting.enableDebug = !setting.enableDebug">
-                <span class="setting-label">启用调试模式（输出更详细日志）</span>
-                <mdui-switch :checked="setting.enableDebug" @change="setting.enableDebug = $event.target.checked" @click.stop></mdui-switch>
-              </div>
-              <div class="setting-item" @click="setting.TxtDownload = !setting.TxtDownload">
-                <span class="setting-label">下载 Txt 文件</span>
-                <mdui-switch :checked="setting.TxtDownload" @change="setting.TxtDownload = $event.target.checked" @click.stop></mdui-switch>
-              </div>
-              <div class="setting-item" @click="setting.EpubDownload = !setting.EpubDownload">
-                <span class="setting-label">下载 Epub 文件</span>
-                <mdui-switch :checked="setting.EpubDownload" @change="setting.EpubDownload = $event.target.checked" @click.stop></mdui-switch>
-              </div>
-              <div class="setting-item" @click="setting.enableTestPage = !setting.enableTestPage">
-                <span class="setting-label">启用测试视图</span>
-                <mdui-switch :checked="setting.enableTestPage" @change="setting.enableTestPage = $event.target.checked" @click.stop></mdui-switch>
-              </div>
-
-          <mdui-divider></mdui-divider>
-
-          <div class="setting-section">
-            <h3 class="section-title">自定义下载参数</h3>
-            <div class="setting-item" @click="setting.customDownload = !setting.customDownload">
-              <span class="setting-label">启用自定义下载设置</span>
-              <mdui-switch :checked="setting.customDownload" @change="setting.customDownload = $event.target.checked" @click.stop></mdui-switch>
+      <section
+        v-if="openStatus === 'true' && setting.currentTab === 'settings'"
+        id="nd-view-settings"
+        class="nd-tab-view"
+        role="tabpanel"
+      >
+        <div class="nd-view-scroller">
+          <div class="nd-view">
+            <div class="nd-section-heading">
+              <h3 class="nd-section-title">常规</h3>
             </div>
-            <div class="setting-grid" v-show="setting.customDownload">
+            <div
+              class="nd-setting-item"
+              @click="setting.enableDebug = !setting.enableDebug"
+            >
+              <span class="nd-setting-copy"
+                ><strong>启用调试模式</strong
+                ><small>输出更详细的规则与网络日志</small></span
+              >
+              <mdui-switch
+                :checked="setting.enableDebug"
+                @change="setting.enableDebug = $event.target.checked"
+                @click.stop
+              ></mdui-switch>
+            </div>
+            <div
+              class="nd-setting-item"
+              @click="setting.enableTestPage = !setting.enableTestPage; onTestPageChange()"
+            >
+              <span class="nd-setting-copy"
+                ><strong>启用测试视图</strong
+                ><small>在“诊断”中预览元数据和章节正文</small></span
+              >
+              <mdui-switch
+                :checked="setting.enableTestPage"
+                @change="setting.enableTestPage = $event.target.checked; onTestPageChange()"
+                @click.stop
+              ></mdui-switch>
+            </div>
+
+            <div class="nd-section-heading">
+              <h3 class="nd-section-title">自定义保存参数</h3>
+            </div>
+            <mdui-radio-group
+              :value="setting.chooseSaveOption"
+              @change="setting.chooseSaveOption = $event.target.value"
+            >
+              <mdui-radio
+                v-for="item in saveOptions"
+                :key="item.key"
+                :value="item.key"
+                >{{ item.value }}</mdui-radio
+              >
+            </mdui-radio-group>
+
+            <div class="nd-section-heading">
+              <h3 class="nd-section-title">下载参数</h3>
+              <span class="nd-section-value">适度并发，避免给站点造成压力</span>
+            </div>
+            <div
+              class="nd-setting-item"
+              @click="setting.customDownload = !setting.customDownload"
+            >
+              <span class="nd-setting-copy"
+                ><strong>自定义下载参数</strong
+                ><small>关闭时使用各站点规则的默认值</small></span
+              >
+              <mdui-switch
+                :checked="setting.customDownload"
+                @change="setting.customDownload = $event.target.checked"
+                @click.stop
+              ></mdui-switch>
+            </div>
+            <div v-show="setting.customDownload" class="nd-setting-grid">
               <mdui-text-field
                 :value="setting.concurrencyLimit"
                 @input="setting.concurrencyLimit = Number($event.target.value)"
@@ -57,58 +180,96 @@
               <mdui-text-field
                 :value="setting.sleepTime"
                 @input="setting.sleepTime = Number($event.target.value)"
-                label="下载间隔 (ms)"
+                label="最小间隔 (ms)"
                 type="number"
                 variant="outlined"
               ></mdui-text-field>
               <mdui-text-field
                 :value="setting.maxSleepTime"
                 @input="setting.maxSleepTime = Number($event.target.value)"
+                label="最大间隔 (ms)"
+                type="number"
                 variant="outlined"
-                class="full-width-field"
               ></mdui-text-field>
             </div>
+            <p class="nd-hint">
+              TXT 与 EPUB 格式选择位于“下载”页，开始任务前即可确认。
+            </p>
           </div>
-
-          <mdui-divider></mdui-divider>
-
-          <div class="setting-section">
-            <h3 class="section-title">自定义保存参数</h3>
-            <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = $event.target.value">
-              <mdui-radio
-                v-for="item of saveOptions"
-                v-bind:key="item.key"
-                v-bind:value="item.key"
-              >{{ item.value }}</mdui-radio>
-            </mdui-radio-group>
+        </div>
+        <footer class="nd-panel-footer">
+          <div class="nd-footer-group">
+            <button
+              type="button"
+              class="nd-btn nd-btn-text"
+              @click="resetSettings"
+            >
+              恢复默认</button
+            ><span class="nd-footer-note">设置保存在当前脚本管理器</span
+            ><button
+              type="button"
+              class="nd-btn nd-btn-primary"
+              @click="closeAndSaveSetting"
+            >
+              保存设置
+            </button>
           </div>
-        </mdui-tab-panel>
+        </footer>
+      </section>
 
-        <mdui-tab-panel slot="panel" value="tab-2" class="tab-panel">
-          <filter-tab v-on:filterupdate="saveFilter" />
-        </mdui-tab-panel>
-
-        <mdui-tab-panel
-          v-if="setting.enableTestPage"
-          slot="panel"
-          value="tab-3"
-          class="tab-panel"
-        >
-          <test-ui></test-ui>
-        </mdui-tab-panel>
-
-        <mdui-tab-panel
-          v-if="setting.enableTestPage"
-          slot="panel"
-          value="tab-4"
-          class="tab-panel"
-        >
-          <log-ui></log-ui>
-        </mdui-tab-panel>
-      </mdui-tabs>
-    </div>
-
-    <mdui-button slot="action" variant="text" v-on:click="closeSetting">取消</mdui-button>
-    <mdui-button slot="action" variant="tonal" v-on:click="closeAndSaveSetting">保存</mdui-button>
-  </mdui-dialog>
+      <section
+        v-if="openStatus === 'true' && setting.currentTab === 'diagnostics'"
+        id="nd-view-diagnostics"
+        class="nd-tab-view"
+        role="tabpanel"
+      >
+        <div class="nd-view-scroller">
+          <div class="nd-view">
+            <div class="nd-subtabs" aria-label="诊断内容">
+              <button
+                type="button"
+                :disabled="!setting.enableTestPage"
+                :aria-pressed="diagnosticTab === 'test'"
+                @click="diagnosticTab = 'test'"
+              >
+                抓取测试
+              </button>
+              <button
+                type="button"
+                :aria-pressed="diagnosticTab === 'log'"
+                @click="diagnosticTab = 'log'"
+              >
+                运行日志
+              </button>
+            </div>
+            <p v-if="!setting.enableTestPage" class="nd-hint">
+              测试视图已在设置中关闭，运行日志仍可查看。
+            </p>
+            <test-ui
+              v-if="setting.enableTestPage && diagnosticTab === 'test'"
+            />
+            <log-ui v-else />
+          </div>
+        </div>
+        <footer class="nd-panel-footer">
+          <div class="nd-footer-group">
+            <span class="nd-footer-note">用于定位规则与网络问题</span
+            ><button type="button" class="nd-btn nd-btn-text" @click="copyLog">
+              <svg class="nd-icon"><use href="#nd-i-copy" /></svg
+              >复制日志</button
+            ><button
+              type="button"
+              class="nd-btn nd-btn-tonal"
+              @click="closePanel()"
+            >
+              关闭
+            </button>
+          </div>
+        </footer>
+      </section>
+    </section>
+  </div>
+  <div v-if="toast" class="nd-toast" role="status" aria-live="polite">
+    {{ toast }}
+  </div>
 </div>

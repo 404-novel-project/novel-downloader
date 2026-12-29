@@ -56,7 +56,7 @@ export abstract class BaseRuleClass {
   public book?: Book;
   protected saveType?: saveType;
   private bcWorker: BroadcastChannel = new BroadcastChannel(
-    "novel-downloader-worker"
+    "novel-downloader-worker",
   );
   private bcWorkerMessages: BcMessage[] = [];
   private audio?: HTMLAudioElement;
@@ -93,7 +93,7 @@ export abstract class BaseRuleClass {
     isVIP: boolean,
     isPaid: boolean | null,
     charset: string,
-    options: Record<string, any>
+    options: Record<string, any>,
   ): Promise<ChapterParseObject>;
 
   public async run(): Promise<Book | undefined> {
@@ -104,7 +104,9 @@ export abstract class BaseRuleClass {
     const sessionCache = SessionMappingCache.getInstance();
     const sessionId = (window as GmWindow).workerId;
     sessionCache.initializeSession(sessionId);
-    log.debug(`[run] Initialized session mapping cache for session: ${sessionId}`);
+    log.debug(
+      `[run] Initialized session mapping cache for session: ${sessionId}`,
+    );
 
     try {
       await self.preHook();
@@ -127,7 +129,9 @@ export abstract class BaseRuleClass {
     } finally {
       // Always clean up session cache, even on errors
       sessionCache.clearSession(sessionId);
-      log.debug(`[run] Cleaned up session mapping cache for session: ${sessionId}`);
+      log.debug(
+        `[run] Cleaned up session mapping cache for session: ${sessionId}`,
+      );
     }
     function initDownload() {
       if (customDownload.value) {
@@ -173,7 +177,7 @@ export abstract class BaseRuleClass {
         !self.needLogin &&
         self.book?.bookUrl &&
         (window as GmWindow).localStorageExpired.get(
-          `${self.book.bookUrl}_saveToArchiveOrg`
+          `${self.book.bookUrl}_saveToArchiveOrg`,
         ) === undefined &&
         (await getCustomEnableSaveToArchiveOrg())
       ) {
@@ -182,7 +186,7 @@ export abstract class BaseRuleClass {
           (window as GmWindow).localStorageExpired.set(
             `${self.book.bookUrl}_saveToArchiveOrg`,
             true,
-            86400
+            86400,
           );
         } catch (error) {
           // pass
@@ -211,7 +215,7 @@ export abstract class BaseRuleClass {
     // await setStreamSaverSetting();
 
     self.audio = new Audio(
-      "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU3LjcxLjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAAEAAABVgANTU1NTU1Q0NDQ0NDUFBQUFBQXl5eXl5ea2tra2tra3l5eXl5eYaGhoaGhpSUlJSUlKGhoaGhoaGvr6+vr6+8vLy8vLzKysrKysrX19fX19fX5eXl5eXl8vLy8vLy////////AAAAAExhdmM1Ny44OQAAAAAAAAAAAAAAACQCgAAAAAAAAAVY82AhbwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAALACwAAP/AADwQKVE9YWDGPkQWpT66yk4+zIiYPoTUaT3tnU487uNhOvEmQDaCm1Yz1c6DPjbs6zdZVBk0pdGpMzxF/+MYxA8L0DU0AP+0ANkwmYaAMkOKDDjmYoMtwNMyDxMzDHE/MEsLow9AtDnBlQgDhTx+Eye0GgMHoCyDC8gUswJcMVMABBGj/+MYxBoK4DVpQP8iAtVmDk7LPgi8wvDzI4/MWAwK1T7rxOQwtsItMMQBazAowc4wZMC5MF4AeQAGDpruNuMEzyfjLBJhACU+/+MYxCkJ4DVcAP8MAO9J9THVg6oxRMGNMIqCCTAEwzwwBkINOPAs/iwjgBnMepYyId0PhWo+80PXMVsBFzD/AiwwfcKGMEJB/+MYxDwKKDVkAP8eAF8wMwIxMlpU/OaDPLpNKkEw4dRoBh6qP2FC8jCJQFcweQIPMHOBtTBoAVcwOoCNMYDI0u0Dd8ANTIsy/+MYxE4KUDVsAP8eAFBVpgVVPjdGeTEWQr0wdcDtMCeBgDBkgRgwFYB7Pv/zqx0yQQMCCgKNgonHKj6RRVkxM0GwML0AhDAN/+MYxF8KCDVwAP8MAIHZMDDA3DArAQo3K+TF5WOBDQw0lgcKQUJxhT5sxRcwQQI+EIPWMA7AVBoTABgTgzfBN+ajn3c0lZMe/+MYxHEJyDV0AP7MAA4eEwsqP/PDmzC/gNcwXUGaMBVBIwMEsmB6gaxhVuGkpoqMZMQjooTBwM0+S8FTMC0BcjBTgPwwOQDm/+MYxIQKKDV4AP8WADAzAKQwI4CGPhWOEwCFAiBAYQnQMT+uwXUeGzjBWQVkwTcENMBzA2zAGgFEJfSPkPSZzPXgqFy2h0xB/+MYxJYJCDV8AP7WAE0+7kK7MQrATDAvQRIwOADKMBuA9TAYQNM3AiOSPjGxowgHMKFGcBNMQU1FMy45OS41VVU/31eYM4sK/+MYxKwJaDV8AP7SAI4y1Yq0MmOIADGwBZwwlgIJMztCM0qU5TQPG/MSkn8yEROzCdAxECVMQU1FMy45OS41VTe7Ohk+Pqcx/+MYxMEJMDWAAP6MADVLDFUx+4J6Mq7NsjN2zXo8V5fjVJCXNOhwM0vTCDAxFpMYYQU+RlVMQU1FMy45OS41VVVVVVVVVVVV/+MYxNcJADWAAP7EAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxOsJwDWEAP7SAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxPMLoDV8AP+eAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxPQL0DVcAP+0AFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"
+      "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU3LjcxLjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAAEAAABVgANTU1NTU1Q0NDQ0NDUFBQUFBQXl5eXl5ea2tra2tra3l5eXl5eYaGhoaGhpSUlJSUlKGhoaGhoaGvr6+vr6+8vLy8vLzKysrKysrX19fX19fX5eXl5eXl8vLy8vLy////////AAAAAExhdmM1Ny44OQAAAAAAAAAAAAAAACQCgAAAAAAAAAVY82AhbwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAALACwAAP/AADwQKVE9YWDGPkQWpT66yk4+zIiYPoTUaT3tnU487uNhOvEmQDaCm1Yz1c6DPjbs6zdZVBk0pdGpMzxF/+MYxA8L0DU0AP+0ANkwmYaAMkOKDDjmYoMtwNMyDxMzDHE/MEsLow9AtDnBlQgDhTx+Eye0GgMHoCyDC8gUswJcMVMABBGj/+MYxBoK4DVpQP8iAtVmDk7LPgi8wvDzI4/MWAwK1T7rxOQwtsItMMQBazAowc4wZMC5MF4AeQAGDpruNuMEzyfjLBJhACU+/+MYxCkJ4DVcAP8MAO9J9THVg6oxRMGNMIqCCTAEwzwwBkINOPAs/iwjgBnMepYyId0PhWo+80PXMVsBFzD/AiwwfcKGMEJB/+MYxDwKKDVkAP8eAF8wMwIxMlpU/OaDPLpNKkEw4dRoBh6qP2FC8jCJQFcweQIPMHOBtTBoAVcwOoCNMYDI0u0Dd8ANTIsy/+MYxE4KUDVsAP8eAFBVpgVVPjdGeTEWQr0wdcDtMCeBgDBkgRgwFYB7Pv/zqx0yQQMCCgKNgonHKj6RRVkxM0GwML0AhDAN/+MYxF8KCDVwAP8MAIHZMDDA3DArAQo3K+TF5WOBDQw0lgcKQUJxhT5sxRcwQQI+EIPWMA7AVBoTABgTgzfBN+ajn3c0lZMe/+MYxHEJyDV0AP7MAA4eEwsqP/PDmzC/gNcwXUGaMBVBIwMEsmB6gaxhVuGkpoqMZMQjooTBwM0+S8FTMC0BcjBTgPwwOQDm/+MYxIQKKDV4AP8WADAzAKQwI4CGPhWOEwCFAiBAYQnQMT+uwXUeGzjBWQVkwTcENMBzA2zAGgFEJfSPkPSZzPXgqFy2h0xB/+MYxJYJCDV8AP7WAE0+7kK7MQrATDAvQRIwOADKMBuA9TAYQNM3AiOSPjGxowgHMKFGcBNMQU1FMy45OS41VVU/31eYM4sK/+MYxKwJaDV8AP7SAI4y1Yq0MmOIADGwBZwwlgIJMztCM0qU5TQPG/MSkn8yEROzCdAxECVMQU1FMy45OS41VTe7Ohk+Pqcx/+MYxMEJMDWAAP6MADVLDFUx+4J6Mq7NsjN2zXo8V5fjVJCXNOhwM0vTCDAxFpMYYQU+RlVMQU1FMy45OS41VVVVVVVVVVVV/+MYxNcJADWAAP7EAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxOsJwDWEAP7SAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxPMLoDV8AP+eAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxPQL0DVcAP+0AFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV",
     );
     self.audio.loop = true;
     await self.audio.play();
@@ -239,7 +243,7 @@ export abstract class BaseRuleClass {
           (m) =>
             m.type === "pong" &&
             m.src === (window as GmWindow).workerId &&
-            m.workerId !== (window as GmWindow).workerId
+            m.workerId !== (window as GmWindow).workerId,
         )
         .map((m) => ({
           id: m.workerId,
@@ -259,12 +263,12 @@ export abstract class BaseRuleClass {
 
   protected async initChapters(
     book: Book,
-    saveBookObj: SaveBook
+    saveBookObj: SaveBook,
   ): Promise<Chapter[]> {
     const self = this;
     log.info(`[initChapters]开始初始化章节`);
     Object.entries(self).forEach((kv) =>
-      log.info(`[initChapters] ${kv[0]}: ${kv[1]}`)
+      log.info(`[initChapters] ${kv[0]}: ${kv[1]}`),
     );
     const chapters = getChapters(book);
     if (chapters.length === 0) {
@@ -279,16 +283,15 @@ export abstract class BaseRuleClass {
     if (self.concurrencyLimit === 1) {
       let chapteri = -1;
       for (const chapter of chapters) {
-        if (chapter.status === Status.finished)
-          continue;
+        if (chapter.status === Status.finished) continue;
         if ((window as GmWindow).failedCount > 10) {
           if (!(window as GmWindow).stopFlag.aborted) {
             (window as GmWindow).stopController.abort();
             console.error(
-              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader"
+              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader",
             );
             alert(
-              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader"
+              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader",
             );
             saveLogTextToFile();
           }
@@ -298,9 +301,14 @@ export abstract class BaseRuleClass {
         }
         try {
           chapteri++;
-          const nowSleepTime = Math.min(self.maxSleepTime / 2.0, chapteri * self.sleepTime);
+          const nowSleepTime = Math.min(
+            self.maxSleepTime / 2.0,
+            chapteri * self.sleepTime,
+          );
           await sleep(nowSleepTime + Math.round(Math.random() * nowSleepTime));
           const reqStart = Date.now();
+          (progress as ProgressVM).currentChapterName =
+            chapter.chapterName ?? "";
           let chapterObj = await chapter.init();
           const reqTime = Date.now() - reqStart;
           (progress as ProgressVM).updateRequestTime(reqTime);
@@ -317,10 +325,10 @@ export abstract class BaseRuleClass {
           if (!(window as GmWindow).stopFlag.aborted) {
             (window as GmWindow).stopController.abort();
             console.error(
-              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader"
+              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader",
             );
             alert(
-              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader"
+              "连续十章下载失败，放弃本次下载。\n请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader",
             );
             saveLogTextToFile();
           }
@@ -328,10 +336,11 @@ export abstract class BaseRuleClass {
         if (curChapter === undefined) {
           return null;
         }
-        if (curChapter?.status === Status.finished)
-          return curChapter;
+        if (curChapter?.status === Status.finished) return curChapter;
         try {
           const reqStart = Date.now();
+          (progress as ProgressVM).currentChapterName =
+            curChapter.chapterName ?? "";
           let chapterObj = await curChapter.init();
           const reqTime = Date.now() - reqStart;
           (progress as ProgressVM).updateRequestTime(reqTime);
@@ -380,10 +389,9 @@ export abstract class BaseRuleClass {
         return b;
       }
 
-      let _chapters = _book.chapters
-        .filter(
-          (chapter) => chapter.status !== Status.aborted
-        );
+      let _chapters = _book.chapters.filter(
+        (chapter) => chapter.status !== Status.aborted,
+      );
       const enabled = isEnable();
       if (enabled) {
         log.debug("[initChapters]筛选需下载章节");
@@ -395,7 +403,7 @@ export abstract class BaseRuleClass {
 
     async function postChapterParseHook(
       chapter: Chapter,
-      saveObj: SaveBook
+      saveObj: SaveBook,
     ): Promise<Chapter> {
       if (
         chapter.contentHTML !== undefined &&
@@ -450,7 +458,7 @@ export abstract class BaseRuleClass {
           .customFinishCallback;
         if (customFinishCallback) {
           log.info(
-            `发现自定义结束回调函数，内容如下：\n${customFinishCallback.toString()}`
+            `发现自定义结束回调函数，内容如下：\n${customFinishCallback.toString()}`,
           );
           customFinishCallback();
         }
@@ -468,16 +476,16 @@ export abstract class BaseRuleClass {
     if (!(error instanceof ExpectError)) {
       document.getElementById("button-div")?.remove();
       log.error(
-        "运行过程出错，请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader"
+        "运行过程出错，请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader",
       );
 
       // noinspection JSIgnoredPromiseFromCall
       failedPlus();
       alert(
-        "运行过程出错，请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader"
+        "运行过程出错，请附上相关日志至支持地址进行反馈。\n支持地址：https://github.com/404-novel-project/novel-downloader",
       );
       window.open(
-        "https://github.com/404-novel-project/novel-downloader/issues"
+        "https://github.com/404-novel-project/novel-downloader/issues",
       );
       saveLogTextToFile();
     }

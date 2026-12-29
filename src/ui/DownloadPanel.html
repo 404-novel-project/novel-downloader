@@ -1,0 +1,335 @@
+<div
+  class="nd-tab-view nd-download-view"
+  role="tabpanel"
+  aria-labelledby="nd-panel-title"
+>
+  <div class="nd-view-scroller">
+    <div
+      v-if="loading && downloadState.phase === 'idle'"
+      class="nd-center-state"
+    >
+      <span class="nd-spinner" aria-hidden="true"></span>
+      <h3>正在读取书籍信息</h3>
+      <p>正在解析目录与章节状态，请稍候。</p>
+    </div>
+    <div
+      v-else-if="failed && downloadState.phase === 'idle' && !book"
+      class="nd-center-state"
+    >
+      <svg class="nd-icon nd-state-icon"><use href="#nd-i-warning" /></svg>
+      <h3>无法读取书籍信息</h3>
+      <p>请检查页面是否已完整加载，或打开“诊断”查看日志。</p>
+      <button type="button" class="nd-btn nd-btn-tonal" @click="loadBook">
+        重新读取
+      </button>
+    </div>
+    <template v-else>
+      <section
+        v-if="downloadState.phase === 'idle' && book"
+        class="nd-view nd-ready-view"
+      >
+        <div class="nd-book-hero">
+          <div class="nd-book-cover">
+            <img
+              v-if="coverUrl && !coverFailed"
+              :src="coverUrl"
+              :alt="`${book.bookname}封面`"
+              referrerpolicy="no-referrer"
+              @error="coverFailed = true"
+            />
+            <span v-else>{{ coverText }}</span>
+          </div>
+          <div class="nd-book-info">
+            <h3>{{ book.bookname }}</h3>
+            <p>{{ book.author || "作者未知" }}</p>
+            <div class="nd-book-meta">
+              <span>共 {{ counts.total }} 章</span
+              ><span>{{ formatSummary }}</span>
+            </div>
+          </div>
+          <div class="nd-count-shape" aria-hidden="true">
+            <strong>{{ counts.downloadable }}</strong><span>章可下载</span>
+          </div>
+        </div>
+
+        <div class="nd-section-heading">
+          <h3 class="nd-section-title">保存为</h3>
+          <span class="nd-section-value">选择需要的保存格式</span>
+        </div>
+        <div class="nd-format-group" aria-label="下载格式">
+          <button
+            v-if="supportsTxt"
+            type="button"
+            class="nd-format-option"
+            :aria-pressed="setting.TxtDownload"
+            @click="toggleFormat('TXT')"
+          >
+            <span class="nd-format-icon"
+              ><svg class="nd-icon"><use href="#nd-i-file" /></svg
+            ></span>
+            <span class="nd-format-copy"
+              ><strong>TXT</strong><small>轻量纯文本</small></span
+            >
+            <svg class="nd-icon nd-format-check">
+              <use href="#nd-i-check-circle" />
+            </svg>
+          </button>
+          <button
+            v-if="supportsEpub"
+            type="button"
+            class="nd-format-option"
+            :aria-pressed="setting.EpubDownload"
+            @click="toggleFormat('EPUB')"
+          >
+            <span class="nd-format-icon"
+              ><svg class="nd-icon"><use href="#nd-i-book" /></svg
+            ></span>
+            <span class="nd-format-copy"
+              ><strong>EPUB</strong><small>带目录电子书</small></span
+            >
+            <svg class="nd-icon nd-format-check">
+              <use href="#nd-i-check-circle" />
+            </svg>
+          </button>
+          <div v-if="hasRaw" class="nd-format-option nd-format-option-fixed">
+            <span class="nd-format-icon"
+              ><svg class="nd-icon"><use href="#nd-i-file" /></svg
+            ></span>
+            <span class="nd-format-copy"
+              ><strong>{{ rawFormatLabel }}</strong
+              ><small>由站点规则直接保存</small></span
+            >
+            <svg class="nd-icon nd-format-check">
+              <use href="#nd-i-check-circle" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="nd-section-heading">
+          <h3 class="nd-section-title">下载内容</h3>
+        </div>
+        <div class="nd-list-row">
+          <span class="nd-row-icon"
+            ><svg class="nd-icon"><use href="#nd-i-filter" /></svg
+          ></span>
+          <div class="nd-row-copy">
+            <strong>符合当前筛选的章节</strong
+            ><small
+              >正常 {{ counts.good }} 章，需注意 {{ counts.warning }} 章，排除
+              {{ counts.bad }} 章</small
+            >
+          </div>
+          <button
+            type="button"
+            class="nd-text-button nd-row-action"
+            @click="$emit('adjust-chapters')"
+          >
+            调整
+          </button>
+        </div>
+        <div class="nd-list-row">
+          <span class="nd-row-icon"
+            ><svg class="nd-icon"><use href="#nd-i-tune" /></svg
+          ></span>
+          <div class="nd-row-copy">
+            <strong>下载参数</strong><small>{{ parameterSummary }}</small>
+          </div>
+          <button
+            type="button"
+            class="nd-text-button nd-row-action"
+            @click="$emit('adjust-settings')"
+          >
+            设置
+          </button>
+        </div>
+        <p class="nd-hint">
+          章节按网站目录顺序保存。需要登录或订阅的章节不会绕过权限抓取。
+        </p>
+      </section>
+
+      <section
+        v-else-if="downloadState.phase === 'running'"
+        class="nd-view nd-progress-view"
+      >
+        <div class="nd-running-book">
+          <h3>{{ displayBookname }}</h3>
+          <p>正在保存 {{ formatSummary }}</p>
+        </div>
+        <div class="nd-section-heading">
+          <h3 class="nd-section-title">下载进度</h3>
+          <span class="nd-section-value"
+            >{{ progress.finishedChapterNumber }} / {{ runningTotal }} 章</span
+          >
+        </div>
+        <div class="nd-progress-heading">
+          <div class="nd-eta-block">
+            <span class="nd-eta-label"
+              ><svg class="nd-icon"><use href="#nd-i-clock" /></svg
+              >预计剩余时间</span
+            >
+            <div class="nd-eta-value">{{ runningEta }}</div>
+          </div>
+          <div class="nd-progress-percent">
+            {{ Math.floor(runningPercent) }}<small>%</small>
+          </div>
+        </div>
+        <svg
+          class="nd-wave-progress"
+          viewBox="0 0 640 24"
+          preserveAspectRatio="none"
+          role="progressbar"
+          aria-label="章节下载进度"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="Math.floor(runningPercent)"
+          :aria-valuetext="`已下载 ${progress.finishedChapterNumber} 章，剩余 ${progress.remainingChapterNumber} 章，${runningEta}`"
+        >
+          <path
+            class="nd-wave-track"
+            pathLength="100"
+            d="M0 12 Q20 2 40 12 T80 12 T120 12 T160 12 T200 12 T240 12 T280 12 T320 12 T360 12 T400 12 T440 12 T480 12 T520 12 T560 12 T600 12 T640 12"
+          />
+          <path
+            class="nd-wave-value"
+            pathLength="100"
+            :stroke-dasharray="`${runningPercent} 100`"
+            d="M0 12 Q20 2 40 12 T80 12 T120 12 T160 12 T200 12 T240 12 T280 12 T320 12 T360 12 T400 12 T440 12 T480 12 T520 12 T560 12 T600 12 T640 12"
+          />
+        </svg>
+        <dl class="nd-progress-stats">
+          <div class="nd-stat">
+            <dt>已完成</dt>
+            <dd>{{ progress.finishedChapterNumber }} 章</dd>
+          </div>
+          <div class="nd-stat">
+            <dt>剩余</dt>
+            <dd>{{ progress.remainingChapterNumber }} 章</dd>
+          </div>
+          <div class="nd-stat">
+            <dt>总章节</dt>
+            <dd>{{ runningTotal }} 章</dd>
+          </div>
+        </dl>
+        <div class="nd-current-chapter">
+          <small>当前章节</small
+          ><strong>{{ progress.currentChapterName || "正在准备章节" }}</strong>
+        </div>
+        <p class="nd-hint">
+          可以继续浏览页面。收起面板后，右下角悬浮按钮会保留剩余章节和时间。
+        </p>
+      </section>
+
+      <section
+        v-else-if="downloadState.phase === 'done'"
+        class="nd-view nd-done-view"
+      >
+        <div class="nd-done-banner">
+          <span class="nd-done-shape"
+            ><svg class="nd-icon"><use href="#nd-i-check" /></svg
+          ></span>
+          <div>
+            <h3>下载完成</h3>
+            <p>
+              已保存 {{ downloadState.lastFinished }} 章<template
+                v-if="doneSkipped"
+                >，{{ doneSkipped }} 章未保存</template
+              >。
+            </p>
+          </div>
+        </div>
+        <div class="nd-file-list">
+          <div v-for="file in doneFiles" :key="file.format" class="nd-file-row">
+            <svg class="nd-icon">
+              <use
+                :href="file.format === 'TXT' ? '#nd-i-file' : '#nd-i-book'"
+              />
+            </svg>
+            <span class="nd-file-name">{{ file.fileName }}</span>
+            <svg class="nd-icon"><use href="#nd-i-check-circle" /></svg>
+          </div>
+        </div>
+        <p class="nd-hint">
+          文件保存位置由浏览器下载设置决定。未保存章节的详情可在“诊断”日志中查看。
+        </p>
+      </section>
+
+      <section
+        v-else-if="downloadState.phase === 'error'"
+        class="nd-view nd-error-view"
+      >
+        <div class="nd-error-banner">
+          <svg class="nd-icon nd-state-icon"><use href="#nd-i-warning" /></svg>
+          <div>
+            <h3>下载未完成</h3>
+            <p>
+              {{ downloadState.errorMessage ||
+              "任务在保存文件前结束，请查看日志确认原因。" }}
+            </p>
+          </div>
+        </div>
+      </section>
+    </template>
+  </div>
+
+  <footer class="nd-panel-footer">
+    <div v-if="downloadState.phase === 'idle'" class="nd-footer-group">
+      <span class="nd-footer-note"
+        >{{ formatSummary || "至少选择一种格式" }}</span
+      >
+      <button
+        type="button"
+        class="nd-btn nd-btn-primary nd-btn-large"
+        :disabled="!canStart"
+        @click="startDownload"
+      >
+        <svg class="nd-icon"><use href="#nd-i-download" /></svg>下载 {{
+        counts.downloadable }} 章
+      </button>
+    </div>
+    <div v-else-if="downloadState.phase === 'running'" class="nd-footer-group">
+      <span class="nd-footer-note"
+        >还剩 {{ progress.remainingChapterNumber }} 章 · {{ runningEta }}</span
+      >
+      <button
+        type="button"
+        class="nd-btn nd-btn-text"
+        @click="$emit('view-logs')"
+      >
+        查看日志
+      </button>
+      <button
+        type="button"
+        class="nd-btn nd-btn-primary"
+        @click="$emit('background')"
+      >
+        后台运行
+      </button>
+    </div>
+    <div v-else-if="downloadState.phase === 'done'" class="nd-footer-group">
+      <span class="nd-footer-note">{{ doneFiles.length }} 个文件已处理</span>
+      <button type="button" class="nd-btn nd-btn-text" @click="resetPanel">
+        再次下载
+      </button>
+      <button
+        type="button"
+        class="nd-btn nd-btn-primary"
+        @click="$emit('background')"
+      >
+        完成
+      </button>
+    </div>
+    <div v-else class="nd-footer-group">
+      <span class="nd-footer-note">下载未完成</span>
+      <button
+        type="button"
+        class="nd-btn nd-btn-text"
+        @click="$emit('view-logs')"
+      >
+        查看日志
+      </button>
+      <button type="button" class="nd-btn nd-btn-primary" @click="resetPanel">
+        重试
+      </button>
+    </div>
+  </footer>
+</div>

@@ -1,17 +1,27 @@
-﻿<div id="button-div" class="button-div">
-  <div v-if="uiObj.type !== 'error'">
-    <div v-if="uiObj.type === 'jump'" class="jump">
-      <button class="nd-fab" v-on:click="jumpButtonClick">
-        <img v-bind:src="imgJump" alt="jump" />
-      </button>
-    </div>
-    <div v-if="uiObj.type === 'download'" class="download">
-      <button class="nd-fab" v-on:click="startButtonClick">
-        <img v-bind:src="imgStart" alt="start" />
-      </button>
-      <button v-if="isSettingSeen" class="nd-fab nd-fab-small" v-on:click="settingButtonClick" title="设置">
-        <img v-bind:src="imgSetting" alt="setting" />
-      </button>
-    </div>
+﻿<div id="button-div" class="nd-button-div">
+  <div v-if="uiObj.type !== 'error'" class="nd-fab-cluster">
+    <button
+      v-if="uiObj.type === 'download' && isSettingSeen"
+      type="button"
+      class="nd-fab nd-fab-small"
+      aria-label="打开下载设置"
+      title="下载设置"
+      @click="openSettings"
+    >
+      <svg class="nd-icon"><use href="#nd-i-settings" /></svg>
+    </button>
+    <button
+      type="button"
+      class="nd-fab nd-fab-main"
+      :class="{ 'is-running': running, 'is-jump': uiObj.type === 'jump' }"
+      :aria-label="mainAriaLabel"
+      @click="mainButtonClick"
+    >
+      <svg class="nd-icon"><use :href="mainIcon" /></svg>
+      <span class="nd-fab-copy"
+        ><span>{{ mainLabel }}</span
+        ><small v-if="etaLabel">{{ etaLabel }}</small></span
+      >
+    </button>
   </div>
 </div>

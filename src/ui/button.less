@@ -1,87 +1,121 @@
-﻿.button-div {
+﻿.nd-button-div {
+  --nd-fab-bg: rgb(var(--mdui-color-primary-container, 156, 236, 240));
+  --nd-fab-fg: rgb(var(--mdui-color-on-primary-container, 0, 32, 34));
+  --nd-fab-secondary: rgb(
+    var(--mdui-color-surface-container-high, 226, 233, 232)
+  );
+  --nd-fab-on-secondary: rgb(var(--mdui-color-on-surface-variant, 61, 73, 73));
   position: fixed;
-  top: 15%;
-  right: 5%;
   z-index: 10000;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  font-family:
+    "Roboto Flex", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI",
+    system-ui, sans-serif;
+}
+.nd-fab-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nd-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px 24px 10px 24px;
+  color: var(--nd-fab-fg);
+  background: var(--nd-fab-bg);
+  box-shadow: 0 8px 24px rgba(0, 25, 27, 0.24);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: nd-fab-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  transition:
+    border-radius 180ms ease,
+    transform 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.nd-fab:hover {
+  filter: brightness(0.97);
+}
+.nd-fab:active {
+  transform: scale(0.96);
+  border-radius: 16px;
+}
+.nd-fab:focus-visible {
+  outline: 3px solid rgb(var(--mdui-color-tertiary-container, 255, 222, 168));
+  outline-offset: 3px;
+}
+.nd-fab .nd-icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+.nd-fab-small {
+  width: 50px;
+  min-height: 50px;
+  padding: 0;
+  border-radius: 18px;
+  color: var(--nd-fab-on-secondary);
+  background: var(--nd-fab-secondary);
+  box-shadow: 0 5px 18px rgba(0, 25, 27, 0.2);
+}
+.nd-fab-copy {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  align-items: flex-end;
-
-  .download {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-end;
+  align-items: flex-start;
+  gap: 3px;
+  line-height: 1.15;
+}
+.nd-fab-copy > span {
+  font-size: 14px;
+}
+.nd-fab-copy small {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+.nd-fab-main.is-jump .nd-fab-copy > span {
+  font-size: 16px;
+}
+@keyframes nd-fab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
   }
-
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 640px) {
+  .nd-button-div {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
   .nd-fab {
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: rgb(var(--mdui-color-primary-container, 234,221,255));
-    color: rgb(var(--mdui-color-on-primary-container, 33,0,94));
-    box-shadow: var(--mdui-elevation-level3, 0 1.25px 5px 0 rgba(0,0,0,0.19));
-    transition: box-shadow 0.28s cubic-bezier(0.2, 0, 0, 1),
-                background-color 0.28s cubic-bezier(0.2, 0, 0, 1),
-                transform 0.14s cubic-bezier(0.2, 0, 0, 1);
-    position: relative;
-    overflow: hidden;
-
-    // Normal FAB size
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-
-    // Material Design state layer
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-color: rgb(var(--mdui-color-on-primary-container, 33,0,94));
-      opacity: 0;
-      transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
-      border-radius: inherit;
-    }
-
-    &:hover::after {
-      opacity: 0.08;
-    }
-
-    &:active::after {
-      opacity: 0.12;
-    }
-
-    &:hover {
-      box-shadow: var(--mdui-elevation-level4, 0 1.85px 6.25px 0 rgba(0,0,0,0.19));
-    }
-
-    &:active {
-      transform: scale(0.96);
-      box-shadow: var(--mdui-elevation-level2, 0 0.85px 3px 0 rgba(0,0,0,0.19));
-    }
-
-    img {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-      pointer-events: none;
-      position: relative;
-      z-index: 1;
-    }
+    min-height: 60px;
+    padding: 0 20px;
   }
-
-  // Small icon-only FAB
   .nd-fab-small {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-
-    img {
-      width: 20px;
-      height: 20px;
-    }
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  .nd-fab-copy > span {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-fab {
+    animation: none;
+    transition: none;
   }
 }

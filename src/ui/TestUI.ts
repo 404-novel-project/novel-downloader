@@ -1,8 +1,8 @@
 // noinspection NonAsciiCharacters
 
 import { defineComponent, onMounted, reactive, Ref, ref } from "vue";
-import { GmWindow } from "../global";
 import { getAttachmentClassCache } from "../lib/attachments";
+import { createStyle } from "../lib/dom";
 import { sleep } from "../lib/misc";
 import { log } from "../log";
 import { Status } from "../main/main";
@@ -10,7 +10,7 @@ import { Chapter } from "../main/Chapter";
 import { Book } from "../main/Book";
 import TestUIHtml from "./TestUI.html";
 import TestUICss from "./TestUI.less";
-import { createStyle } from "../lib/dom";
+import { getBookData } from "./bookData";
 
 export default defineComponent({
   name: "TestUI",
@@ -19,13 +19,7 @@ export default defineComponent({
     const isLoading = ref(false);
 
     async function waitBook() {
-      // eslint-disable-next-line no-constant-condition
-      while (true) {
-        await sleep(500);
-        if ((window as GmWindow)._book) {
-          return (window as GmWindow)._book;
-        }
-      }
+      return getBookData();
     }
 
     interface MetaData {
@@ -40,7 +34,7 @@ export default defineComponent({
 
     function getData(
       key: string,
-      value: string | HTMLElement | [string, string]
+      value: string | HTMLElement | [string, string],
     ) {
       if (key === "封面") {
         return `<img src="${(value as [string, string])[0]}" alt="${
@@ -90,14 +84,14 @@ export default defineComponent({
           log.error(
             `[TestUI]章节已跳过，不会下载。章节名：${_chapter.chapterName}，原因：${
               _chapter.errorMessage ?? "未登录、未订阅或章节已锁定"
-            }`
+            }`,
           );
           Object.assign(chapter, _chapter);
           return;
         }
         // 有地址的跳过章节多为构建目录时未登录/无 token；每次预览都重新请求并即时重判
         log.info(
-          `[TestUI]章节此前被跳过，重新尝试解析。章节名：${_chapter.chapterName}`
+          `[TestUI]章节此前被跳过，重新尝试解析。章节名：${_chapter.chapterName}`,
         );
       }
       if (
@@ -110,7 +104,7 @@ export default defineComponent({
         log.error(
           `[TestUI]章节加载失败。章节名：${_chapter.chapterName}，URL：${_chapter.chapterUrl}，原因：${
             _chapter.errorMessage ?? "未知错误，请查看日志选项卡"
-          }`
+          }`,
         );
       }
       Object.assign(chapter, _chapter);
@@ -150,7 +144,7 @@ export default defineComponent({
     function getChapterHtml(_chapter: Chapter) {
       const html = _chapter.contentHTML?.cloneNode(true) as HTMLElement;
       const nodes = html?.querySelectorAll<HTMLImageElement | HTMLAudioElement>(
-        "img, audio"
+        "img, audio",
       );
       if (nodes) {
         Array.from(nodes).forEach((node) => {
@@ -185,7 +179,8 @@ export default defineComponent({
         const startTime = Date.now();
         const pollCover = async () => {
           if (Date.now() - startTime > maxWait) return;
-          const newCoverUrl = (book as Book)?.additionalMetadate?.cover?.url ?? "";
+          const newCoverUrl =
+            (book as Book)?.additionalMetadate?.cover?.url ?? "";
           if (newCoverUrl) {
             const newCoverSrc = getObjectUrl(newCoverUrl);
             if (newCoverSrc) {

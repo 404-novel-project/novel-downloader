@@ -6,8 +6,14 @@
  * 2. 鏍规嵁缃戦〉棰滆壊鍖归厤涓婚鑹诧紙鍔ㄦ€侀厤鑹诧級
  */
 declare const mdui: {
-  setTheme: (theme: "light" | "dark" | "auto", target?: string | HTMLElement) => void;
-  setColorScheme: (color: string, options?: { target?: string | HTMLElement }) => void;
+  setTheme: (
+    theme: "light" | "dark" | "auto",
+    target?: string | HTMLElement,
+  ) => void;
+  setColorScheme: (
+    color: string,
+    options?: { target?: string | HTMLElement },
+  ) => void;
   removeColorScheme: (options?: { target?: string | HTMLElement }) => void;
   getColorFromImage: (image: string | HTMLImageElement) => Promise<string>;
 };
@@ -34,6 +40,11 @@ export async function initTheme(shadowHost: HTMLElement) {
     }
   };
   updateTheme();
+  try {
+    mdui.setColorScheme("#005F67", { target: shadowHost });
+  } catch {
+    // 保留 MDUI 默认色板作为最后回退。
+  }
 
   // 2. 浠庣綉椤典腑鎻愬彇涓昏壊璋冨苟搴旂敤鍔ㄦ€侀厤鑹?
   try {
@@ -63,7 +74,11 @@ async function extractPagePrimaryColor(): Promise<string | undefined> {
     let r: number, g: number, b: number;
     if (colorStr.startsWith("#")) {
       let hex = colorStr.slice(1);
-      if (hex.length === 3) hex = hex.split("").map(c => c + c).join("");
+      if (hex.length === 3)
+        hex = hex
+          .split("")
+          .map((c) => c + c)
+          .join("");
       r = parseInt(hex.substring(0, 2), 16);
       g = parseInt(hex.substring(2, 4), 16);
       b = parseInt(hex.substring(4, 6), 16);
@@ -87,9 +102,11 @@ async function extractPagePrimaryColor(): Promise<string | undefined> {
   }
 
   // 1. 网站icon
-  const iconLinks = Array.from(document.querySelectorAll<HTMLLinkElement>(
-    'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], link[rel*="icon"]'
-  ));
+  const iconLinks = Array.from(
+    document.querySelectorAll<HTMLLinkElement>(
+      'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], link[rel*="icon"]',
+    ),
+  );
   for (const link of iconLinks) {
     if (link.href) {
       try {
@@ -102,11 +119,17 @@ async function extractPagePrimaryColor(): Promise<string | undefined> {
   }
 
   // 2. 小说封面图
-  const coverUrl = document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content
-    || Array.from(document.querySelectorAll<HTMLImageElement>('img')).find(img => {
-      const s = (img.src + img.className + img.alt + img.id).toLowerCase();
-      return s.includes('cover') || s.includes('fengmian') || s.includes('封面');
-    })?.src;
+  const coverUrl =
+    document.querySelector<HTMLMetaElement>('meta[property="og:image"]')
+      ?.content ||
+    Array.from(document.querySelectorAll<HTMLImageElement>("img")).find(
+      (img) => {
+        const s = (img.src + img.className + img.alt + img.id).toLowerCase();
+        return (
+          s.includes("cover") || s.includes("fengmian") || s.includes("封面")
+        );
+      },
+    )?.src;
 
   if (coverUrl) {
     try {
@@ -119,7 +142,7 @@ async function extractPagePrimaryColor(): Promise<string | undefined> {
 
   // 3. 网页页面中拾取 (theme-color meta)
   const themeColorMeta = document.querySelector<HTMLMetaElement>(
-    'meta[name="theme-color"], meta[name="msapplication-TileColor"]'
+    'meta[name="theme-color"], meta[name="msapplication-TileColor"]',
   );
   if (themeColorMeta) {
     const color = themeColorMeta.getAttribute("content");
@@ -130,7 +153,7 @@ async function extractPagePrimaryColor(): Promise<string | undefined> {
   try {
     const bodyBg = window.getComputedStyle(document.body).backgroundColor;
     if (isVibrantStr(bodyBg)) return bodyBg;
-    
+
     // links
     const links = document.querySelectorAll("a");
     for (let i = 0; i < Math.min(links.length, 10); i++) {

@@ -1,111 +1,172 @@
 import {
-  ComputedRef,
+  computed,
   defineComponent,
   inject,
   onMounted,
-  reactive,
   ref,
+  shallowRef,
+  type ComputedRef,
 } from "vue";
-import { GmWindow, UnsafeWindow } from "../global";
+import { createStyle } from "../lib/dom";
 import { log } from "../log";
-import { Status } from "../main/main";
-import { Chapter } from "../main/Chapter";
-import { getRule } from "../router/download";
-import { getSectionsObj, SectionObj } from "../save/misc";
+import type { Chapter } from "../main/Chapter";
+import type { SectionObj } from "../save/misc";
+import { getSectionData } from "./bookData";
+import type { FilterSetting } from "./chapterFilter";
+import {
+  chapterMatchesFilter,
+  getChapterStatus,
+  getChapterStatusCounts,
+  getChapterStatusLabel,
+  isChapterDisabled,
+  type ChapterVisualStatus,
+} from "./chapterStatus";
 import ChapterListHtml from "./ChapterList.html";
 import ChapterListCss from "./ChapterList.less";
-import {
-  FilterSetting as filterSettingGlobal,
-  getFilterFunction,
-} from "./FilterTab";
-import { createStyle } from "../lib/dom";
 
-async function getSections() {
-  if (
-    (window as GmWindow)._sections &&
-    (window as GmWindow)._url === document.location.href
-  ) {
-    return (window as GmWindow)._sections;
-  } else {
-    const rule = await getRule();
-    const book = await rule.bookParse();
-    (window as GmWindow)._book = book;
-    (window as GmWindow)._url = document.location.href;
-    if ((unsafeWindow as UnsafeWindow).saveOptions?.chapterSort) {
-      (window as GmWindow)._sections = getSectionsObj(
-        book.chapters,
-        (unsafeWindow as UnsafeWindow).saveOptions?.chapterSort
-      );
-    } else {
-      (window as GmWindow)._sections = getSectionsObj(book.chapters);
-    }
-    return (window as GmWindow)._sections;
-  }
-}
+declare const GM_getValue: (key: string, defaultValue: any) => any;
+declare const GM_setValue: (key: string, value: any) => void;
+
+type ChapterLayout = "matrix" | "list";
+type StatusFilter = "all" | ChapterVisualStatus;
 
 export const style = createStyle(ChapterListCss);
 export default defineComponent({
   name: "ChapterList",
   setup() {
-    const sectionsObj = reactive([]);
+    const sectionsObj = shallowRef<SectionObj[]>([]);
     const loading = ref(true);
     const failed = ref(false);
-    onMounted(async () => {
-      if (sectionsObj.length === 0) {
-        try {
-          const _sectionsObj = await getSections();
-          Object.assign(sectionsObj, _sectionsObj);
-          loading.value = false;
-        } catch (error) {
-          log.error(error);
-          failed.value = true;
-        }
-      }
-    });
+    const storedLayout = GM_getValue("chapterLayout", "matrix");
+    const layout = ref<ChapterLayout>(
+      storedLayout === "list" ? "list" : "matrix",
+    );
+    const statusFilter = ref<StatusFilter>("all");
+    const filterSetting = inject("filterSetting") as ComputedRef<
+      FilterSetting | undefined
+    >;
 
-    const filterSetting = inject(
-      "filterSetting"
-    ) as ComputedRef<filterSettingGlobal>;
-    const filter = (chapter: Chapter) => {
-      if (chapter.status === Status.aborted) {
-        return false;
+    async function loadSections() {
+      loading.value = true;
+      failed.value = false;
+      try {
+        const sections = await getSectionData();
+        sectionsObj.value = sections;
+      } catch (error) {
+        log.error("[ChapterList]章节列表加载失败", error);
+        failed.value = true;
+      } finally {
+        loading.value = false;
       }
+    }
+    onMounted(loadSections);
 
-      if (filterSetting.value) {
-        const filterFunction = getFilterFunction(
-          filterSetting.value.arg,
-          filterSetting.value.functionBody
-        );
-        if (typeof filterFunction === "function") {
-          return filterFunction(chapter);
-        }
-      }
-      return true;
-    };
-    const warningFilter = (chapter: Chapter) => {
-      return chapter.isVIP && chapter.isPaid !== true;
-    };
+    const allChapters = computed(() =>
+      sectionsObj.value.flatMap((section) => section.chpaters),
+    );
+    const counts = computed(() =>
+      getChapterStatusCounts(allChapters.value, filterSetting.value),
+    );
+    const statusOptions = computed(() => [
+      {
+        key: "all" as const,
+        label: "全部章节",
+        count: counts.value.total,
+        className: "",
+      },
+      {
+        key: "good" as const,
+        label: "正常",
+        count: counts.value.good,
+        className: "is-good",
+      },
+      {
+        key: "warning" as const,
+        label: "需注意",
+        count: counts.value.warning,
+        className: "is-warning",
+      },
+      {
+        key: "bad" as const,
+        label: "已排除",
+        count: counts.value.bad,
+        className: "is-bad",
+      },
+    ]);
 
-    const isChapterDisabled = (chapter: Chapter) => {
-      return !chapter?.chapterUrl;
-    };
+    const filter = (chapter: Chapter) =>
+      chapterMatchesFilter(chapter, filterSetting.value);
+    const status = (chapter: Chapter) =>
+      getChapterStatus(chapter, filterSetting.value);
     const isChapterSeen = (chapter: Chapter) => {
-      return !(filterSetting.value.hiddenBad && !filter(chapter));
+      if (statusFilter.value !== "all") {
+        return status(chapter) === statusFilter.value;
+      }
+      return !(filterSetting.value?.hiddenBad && !filter(chapter));
     };
-    const isSectionSeen = (sectionObj: SectionObj) => {
-      const chapters = sectionObj.chpaters;
-      return chapters.some((chapter) => isChapterSeen(chapter));
+    const isSectionSeen = (section: SectionObj) =>
+      section.chpaters.some((chapter) => isChapterSeen(chapter));
+    const visibleChapterCount = computed(
+      () =>
+        allChapters.value.filter((chapter) => isChapterSeen(chapter)).length,
+    );
+    const statusIcon = (chapter: Chapter) => {
+      const chapterStatus = status(chapter);
+      if (chapterStatus === "bad") {
+        return "#nd-i-lock";
+      }
+      if (chapterStatus === "warning") {
+        return "#nd-i-warning";
+      }
+      return "#nd-i-check-circle";
     };
+    const statusLabel = (chapter: Chapter) =>
+      getChapterStatusLabel(status(chapter));
+    const chapterName = (chapter: Chapter) =>
+      chapter.chapterName || `第 ${chapter.chapterNumber} 章`;
+    const chapterTitle = (chapter: Chapter) =>
+      `章节序号：${chapter.chapterNumber}${chapter.errorMessage ? `；${chapter.errorMessage}` : ""}`;
+    const chapterAriaLabel = (chapter: Chapter) =>
+      `${chapterName(chapter)}，${statusLabel(chapter)}${isChapterDisabled(chapter) ? "，无章节链接" : ""}`;
+    const chapterNumber = (chapter: Chapter) =>
+      String(chapter.chapterNumber).padStart(3, "0");
+
+    function setLayout(value: ChapterLayout) {
+      layout.value = value;
+      GM_setValue("chapterLayout", value);
+    }
+    function setStatusFilter(value: StatusFilter) {
+      statusFilter.value = value;
+    }
+    function onChapterClick(event: Event, chapter: Chapter) {
+      if (isChapterDisabled(chapter)) {
+        event.preventDefault();
+      }
+    }
 
     return {
       sectionsObj,
       loading,
       failed,
-      filter,
-      warningFilter,
-      isChapterDisabled,
+      layout,
+      statusFilter,
+      counts,
+      statusOptions,
+      visibleChapterCount,
       isChapterSeen,
       isSectionSeen,
+      isChapterDisabled,
+      status,
+      statusIcon,
+      statusLabel,
+      chapterName,
+      chapterTitle,
+      chapterAriaLabel,
+      chapterNumber,
+      setLayout,
+      setStatusFilter,
+      onChapterClick,
+      loadSections,
     };
   },
   template: ChapterListHtml,

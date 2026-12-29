@@ -1,12 +1,7 @@
-import { ComponentPublicInstance, createApp } from "vue";
-import { createEl, createStyle } from "../lib/dom";
-import progressCss from "./progress.css";
-import progressHtml from "./progress.html";
+import { computed, reactive } from "vue";
+import { downloadState } from "./downloadState";
 
-export const style = createStyle(progressCss);
-export const el = createEl(`<div id="progress-bar"></div>`);
-
-export interface ProgressVM extends ComponentPublicInstance {
+export interface ProgressVM {
   totalChapterNumber: number;
   finishedChapterNumber: number;
   concurrencyLimit: number;
@@ -14,137 +9,198 @@ export interface ProgressVM extends ComponentPublicInstance {
   maxSleepTime: number;
   totalRequestTime: number;
   processedChapterIndex: number;
+  currentChapterName: string;
+  readonly chapterPercent: number;
+  readonly chapterProgressSeen: boolean;
+  readonly ntProgressSeen: boolean;
+  readonly chapterProgressTitle: string;
+  readonly remainingChapterNumber: number;
+  readonly etaText: string;
   updateRequestTime: (ms: number) => void;
   reset: () => void;
 }
 
-function formatETA(ms: number): string {
-  if (!isFinite(ms) || ms < 0) {
+export function formatDurationZh(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) {
     return "";
   }
-  const totalSeconds = Math.round(ms / 1000);
-  if (totalSeconds < 1) {
-    return "<1s";
+  if (ms < 1000) {
+    return "不到 1 秒";
   }
+  const totalSeconds = Math.round(ms / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  const parts: string[] = [];
   if (days > 0) {
-    parts.push(`${days}d`);
+    return hours > 0 ? `${days} 天 ${hours} 小时` : `${days} 天`;
   }
   if (hours > 0) {
-    parts.push(`${hours}h`);
+    return minutes > 0 ? `${hours} 小时 ${minutes} 分钟` : `${hours} 小时`;
   }
   if (minutes > 0) {
-    parts.push(`${minutes}m`);
+    return `${minutes} 分钟`;
   }
-  if (seconds > 0 || parts.length === 0) {
-    parts.push(`${seconds}s`);
-  }
-  return parts.join("");
+  return `${seconds} 秒`;
 }
 
-/**
- * Estimate total sleep time (ms) for remaining chapters in serial mode.
- *
- * Sleep per chapter i (0-indexed) follows the formula:
- *   nowSleepTime = min(maxSleepTime/2, i * sleepTime)
- *   actual_sleep ≈ nowSleepTime * 1.5  (base + avg random)
- *
- * We sum from nextChapterIndex to nextChapterIndex + remainingCount - 1.
- */
-function estimateSerialSleepTime(
+/** Estimate the base delay plus average random delay for remaining serial chapters. */
+export function estimateSerialSleepTime(
   nextIndex: number,
   remainingCount: number,
   sleepTime: number,
-  maxSleepTime: number
+  maxSleepTime: number,
 ): number {
   const halfMax = maxSleepTime / 2;
   let total = 0;
-  for (let i = 0; i < remainingCount; i++) {
-    const idx = nextIndex + i;
-    const base = Math.min(halfMax, idx * sleepTime);
+  for (let index = 0; index < remainingCount; index += 1) {
+    const base = Math.min(halfMax, (nextIndex + index) * sleepTime);
     total += base * 1.5;
   }
   return total;
 }
 
-export const app = createApp({
-  data() {
-    return {
+const state = reactive({
+  totalChapterNumber: 0,
+  finishedChapterNumber: 0,
+  concurrencyLimit: 10,
+  sleepTime: 50,
+  maxSleepTime: 500,
+  totalRequestTime: 0,
+  processedChapterIndex: 0,
+  currentChapterName: "",
+});
+
+const chapterPercent = computed(() => {
+  if (state.totalChapterNumber <= 0 || state.finishedChapterNumber <= 0) {
+    return 0;
+  }
+  return Math.min(
+    100,
+    (state.finishedChapterNumber / state.totalChapterNumber) * 100,
+  );
+});
+const remainingChapterNumber = computed(() => {
+  const total =
+    state.totalChapterNumber > 0
+      ? state.totalChapterNumber
+      : downloadState.total;
+  return Math.max(0, total - state.finishedChapterNumber);
+});
+const chapterProgressSeen = computed(() => chapterPercent.value !== 0);
+const etaText = computed(() => {
+  if (
+    state.finishedChapterNumber < 1 ||
+    state.totalRequestTime <= 0 ||
+    remainingChapterNumber.value === 0
+  ) {
+    return "";
+  }
+  const averageRequestTime =
+    state.totalRequestTime / state.finishedChapterNumber;
+  let estimate: number;
+  if (state.concurrencyLimit <= 1) {
+    const requestEta = averageRequestTime * remainingChapterNumber.value;
+    const sleepEta = estimateSerialSleepTime(
+      state.processedChapterIndex,
+      remainingChapterNumber.value,
+      state.sleepTime,
+      state.maxSleepTime,
+    );
+    estimate = requestEta + sleepEta;
+  } else {
+    estimate =
+      (averageRequestTime * remainingChapterNumber.value) /
+      state.concurrencyLimit;
+  }
+  const duration = formatDurationZh(estimate);
+  return duration ? `约 ${duration}` : "";
+});
+
+export const vm: ProgressVM = {
+  get totalChapterNumber() {
+    return state.totalChapterNumber;
+  },
+  set totalChapterNumber(value) {
+    state.totalChapterNumber = value;
+  },
+  get finishedChapterNumber() {
+    return state.finishedChapterNumber;
+  },
+  set finishedChapterNumber(value) {
+    state.finishedChapterNumber = value;
+  },
+  get concurrencyLimit() {
+    return state.concurrencyLimit;
+  },
+  set concurrencyLimit(value) {
+    state.concurrencyLimit = value;
+  },
+  get sleepTime() {
+    return state.sleepTime;
+  },
+  set sleepTime(value) {
+    state.sleepTime = value;
+  },
+  get maxSleepTime() {
+    return state.maxSleepTime;
+  },
+  set maxSleepTime(value) {
+    state.maxSleepTime = value;
+  },
+  get totalRequestTime() {
+    return state.totalRequestTime;
+  },
+  set totalRequestTime(value) {
+    state.totalRequestTime = value;
+  },
+  get processedChapterIndex() {
+    return state.processedChapterIndex;
+  },
+  set processedChapterIndex(value) {
+    state.processedChapterIndex = value;
+  },
+  get currentChapterName() {
+    return state.currentChapterName;
+  },
+  set currentChapterName(value) {
+    state.currentChapterName = value;
+  },
+  get chapterPercent() {
+    return chapterPercent.value;
+  },
+  get chapterProgressSeen() {
+    return chapterProgressSeen.value;
+  },
+  get ntProgressSeen() {
+    return chapterProgressSeen.value;
+  },
+  get chapterProgressTitle() {
+    return `章节：${state.finishedChapterNumber}/${state.totalChapterNumber}`;
+  },
+  get remainingChapterNumber() {
+    return remainingChapterNumber.value;
+  },
+  get etaText() {
+    return etaText.value;
+  },
+  updateRequestTime(ms: number) {
+    if (Number.isFinite(ms) && ms >= 0) {
+      state.totalRequestTime += ms;
+    }
+  },
+  reset() {
+    downloadState.lastTotal = state.totalChapterNumber;
+    downloadState.lastFinished = state.finishedChapterNumber;
+    Object.assign(state, {
       totalChapterNumber: 0,
       finishedChapterNumber: 0,
       concurrencyLimit: 10,
       sleepTime: 50,
       maxSleepTime: 500,
-      totalRequestTime: 0 as number,
-      processedChapterIndex: 0 as number,
-    };
+      totalRequestTime: 0,
+      processedChapterIndex: 0,
+      currentChapterName: "",
+    });
   },
-  computed: {
-    chapterPercent() {
-      if (this.totalChapterNumber !== 0 && this.finishedChapterNumber !== 0) {
-        return (this.finishedChapterNumber / this.totalChapterNumber) * 100;
-      } else {
-        return 0;
-      }
-    },
-    chapterProgressSeen() {
-      return this.chapterPercent !== 0;
-    },
-    ntProgressSeen() {
-      return !!(this.chapterProgressSeen || this.zipProgressSeen);
-    },
-    chapterProgressTitle() {
-      return `章节：${this.finishedChapterNumber}/${this.totalChapterNumber}`;
-    },
-    etaText(): string {
-      if (
-        this.finishedChapterNumber < 1 ||
-        this.totalRequestTime <= 0 ||
-        this.totalChapterNumber <= this.finishedChapterNumber
-      ) {
-        return "";
-      }
-      const remaining = this.totalChapterNumber - this.finishedChapterNumber;
-      const avgRequestTime = this.totalRequestTime / this.finishedChapterNumber;
-
-      if (this.concurrencyLimit <= 1) {
-        // Serial mode: request time + sleep time
-        const requestEta = avgRequestTime * remaining;
-        const sleepEta = estimateSerialSleepTime(
-          this.processedChapterIndex,
-          remaining,
-          this.sleepTime,
-          this.maxSleepTime
-        );
-        return "~" + formatETA(requestEta + sleepEta);
-      } else {
-        // Parallel mode: request time divided by concurrency
-        const requestEta =
-          (avgRequestTime * remaining) / this.concurrencyLimit;
-        return "~" + formatETA(requestEta);
-      }
-    },
-  },
-  methods: {
-    updateRequestTime(ms: number) {
-      this.totalRequestTime += ms;
-    },
-    reset() {
-      this.totalChapterNumber = 0;
-      this.finishedChapterNumber = 0;
-      this.concurrencyLimit = 10;
-      this.sleepTime = 50;
-      this.maxSleepTime = 500;
-      this.totalRequestTime = 0;
-      this.processedChapterIndex = 0;
-    },
-  },
-  template: progressHtml,
-});
-
-app.config.compilerOptions.isCustomElement = (tag: string) => tag.startsWith("mdui-");
-export const vm = app.mount(el) as ProgressVM;
+};

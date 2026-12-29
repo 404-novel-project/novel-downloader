@@ -1,71 +1,115 @@
-import { createApp } from "vue";
-import { GmWindow } from "../global";
+import { computed, createApp, reactive, ref, onMounted } from "vue";
 import { createEl, createStyle } from "../lib/dom";
 import { _GM_info } from "../lib/GM";
-import { log } from "../log";
-import { getRule } from "../router/download";
-import { getUI, UIObject } from "../router/ui";
-import { iconJump, iconSetting, iconStart0, iconStart1 } from "../setting";
+import { getUI, type UIObject } from "../router/ui";
+import { downloadState } from "./downloadState";
+import type { PanelTab } from "./panelTabs";
+import { vm as progress } from "./progress";
+import { vm as settingVM } from "./setting";
 import buttonHtml from "./button.html";
 import buttonCss from "./button.less";
-import { vm as settingVM } from "./setting";
 
 export const style = createStyle(buttonCss, "button-div-style");
 export const el = createEl('<div id="nd-button"></div>');
-export const app = createApp({
-  data(): {
-    imgStart: string;
-    imgSetting: string;
-    imgJump: string;
-    isSettingSeen: boolean;
-    uiObj: UIObject;
-  } {
-    return {
-      imgStart: iconStart0,
-      imgSetting: iconSetting,
-      imgJump: iconJump,
-      isSettingSeen: _GM_info.scriptHandler !== "Greasemonkey",
-      uiObj: { type: "download" },
-    };
-  },
-  methods: {
-    startButtonClick() {
-      if ((window as GmWindow).downloading) {
-        alert("正在下载中，请耐心等待……");
-        return;
-      }
 
-      const self = this;
-      self.imgStart = iconStart1;
-
-      async function run() {
-        const ruleClass = await getRule();
-        await ruleClass.run();
-      }
-
-      run()
-        .then(() => {
-          self.imgStart = iconStart0;
-        })
-        .catch((error) => log.error(error));
-    },
-    settingButtonClick() {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error
-      settingVM.openSetting();
-    },
-    jumpButtonClick() {
-      this.uiObj.jumpFunction();
-    },
-  },
-  mounted() {
-    Object.assign(this.uiObj, getUI()());
-    if (typeof (this.uiObj as UIObject).isSettingSeen !== "undefined") {
-      this.isSettingSeen = this.uiObj.isSettingSeen;
+function openPanel(tab: PanelTab) {
+  (
+    settingVM as unknown as {
+      openSetting: (tab?: PanelTab) => Promise<void>;
     }
+  ).openSetting(tab);
+}
+
+export const app = createApp({
+  setup() {
+    const uiObj = reactive<UIObject>({ type: "download" });
+    const isSettingSeen = ref(_GM_info.scriptHandler !== "Greasemonkey");
+    const running = computed(() => downloadState.phase === "running");
+    const remaining = computed(() => {
+      if (progress.totalChapterNumber > 0) {
+        return progress.remainingChapterNumber;
+      }
+      return downloadState.total;
+    });
+    const mainLabel = computed(() => {
+      if (uiObj.type === "jump") {
+        return "跳转";
+      }
+      if (downloadState.phase === "running") {
+        return `还剩 ${remaining.value} 章`;
+      }
+      if (downloadState.phase === "done") {
+        return "已完成";
+      }
+      if (downloadState.phase === "error") {
+        return "重试";
+      }
+      return "下载";
+    });
+    const etaLabel = computed(() => {
+      if (!running.value) {
+        return "";
+      }
+      return progress.etaText || "正在估算";
+    });
+    const mainIcon = computed(() => {
+      if (uiObj.type === "jump") {
+        return "#nd-i-chevron";
+      }
+      if (downloadState.phase === "running") {
+        return "#nd-i-clock";
+      }
+      if (downloadState.phase === "done") {
+        return "#nd-i-check-circle";
+      }
+      if (downloadState.phase === "error") {
+        return "#nd-i-warning";
+      }
+      return "#nd-i-download";
+    });
+    const mainAriaLabel = computed(() => {
+      if (uiObj.type === "jump") {
+        return "跳转到小说页面";
+      }
+      if (downloadState.phase === "running") {
+        return `下载中，还剩 ${remaining.value} 章，${etaLabel.value}。点击查看进度`;
+      }
+      if (downloadState.phase === "done") {
+        return "下载已完成，点击查看结果";
+      }
+      return "打开小说下载器";
+    });
+
+    onMounted(() => {
+      Object.assign(uiObj, getUI()());
+      if (typeof uiObj.isSettingSeen !== "undefined") {
+        isSettingSeen.value = uiObj.isSettingSeen;
+      }
+    });
+
+    function mainButtonClick() {
+      if (uiObj.type === "jump") {
+        uiObj.jumpFunction?.();
+      } else {
+        openPanel("download");
+      }
+    }
+
+    return {
+      uiObj,
+      isSettingSeen,
+      running,
+      mainLabel,
+      etaLabel,
+      mainIcon,
+      mainAriaLabel,
+      mainButtonClick,
+      openSettings: () => openPanel("settings"),
+    };
   },
   template: buttonHtml,
 });
 
-app.config.compilerOptions.isCustomElement = (tag: string) => tag.startsWith("mdui-");
+app.config.compilerOptions.isCustomElement = (tag: string) =>
+  tag.startsWith("mdui-");
 export const vm = app.mount(el);

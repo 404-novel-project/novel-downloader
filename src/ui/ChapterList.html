@@ -1,45 +1,95 @@
-<div>
-  <div v-if="loading">
-    <div class="chapter-list-loading">
-      <h2 v-if="failed" style="color: rgb(var(--mdui-color-error, 179,38,30));">加载章节失败！</h2>
-      <div v-else style="display:flex;flex-direction:column;align-items:center;gap:16px;">
-        <div class="nd-spinner"></div>
-        <h2>正在载入章节列表中，请耐心等待……</h2>
+<div class="nd-chapter-list-root">
+  <div v-if="loading" class="nd-chapter-loading">
+    <span class="nd-spinner" aria-hidden="true"></span>
+    <h3>正在载入章节列表</h3>
+    <p>正在读取目录与章节状态，请稍候。</p>
+  </div>
+  <div v-else-if="failed" class="nd-chapter-loading nd-chapter-failed">
+    <svg class="nd-icon nd-state-icon"><use href="#nd-i-warning" /></svg>
+    <h3>章节列表加载失败</h3>
+    <p>请检查网络与页面登录状态，或查看“诊断”日志。</p>
+    <button type="button" class="nd-btn nd-btn-tonal" @click="loadSections">
+      重新加载
+    </button>
+  </div>
+  <div v-else class="nd-chapter-overview">
+    <div class="nd-chapter-summary">
+      <strong>章节状态总览</strong>
+      <div
+        class="nd-chapter-view-switch"
+        role="group"
+        aria-label="章节显示方式"
+      >
+        <button
+          type="button"
+          :aria-pressed="layout === 'matrix'"
+          @click="setLayout('matrix')"
+        >
+          状态矩阵
+        </button>
+        <button
+          type="button"
+          :aria-pressed="layout === 'list'"
+          @click="setLayout('list')"
+        >
+          列表
+        </button>
       </div>
     </div>
-  </div>
-  <div v-else class="chapter-list" style="display: block;position: relative;">
-    <div
-      v-for="sectionObj in sectionsObj"
-      v-show="isSectionSeen(sectionObj)"
-      v-bind:key="sectionObj.sectionNumber"
-      class="section"
-    >
-      <h3 v-if="sectionObj.sectionName" class="section-label">
-        {{ sectionObj.sectionName }}
-      </h3>
-      <div
-        v-for="chapter in sectionObj.chpaters"
-        v-show="isChapterSeen(chapter)"
-        v-bind:key="chapter.chapterNumber"
-        class="chapter"
-        v-bind:class="{
-              good: this.filter(chapter),
-              bad: !this.filter(chapter),
-              warning: this.warningFilter(chapter)
-            }"
-        v-bind:title="chapter.chapterNumber"
+    <div class="nd-status-strip" role="group" aria-label="按章节状态筛选">
+      <button
+        v-for="option in statusOptions"
+        :key="option.key"
+        type="button"
+        class="nd-status-count"
+        :class="option.className"
+        :aria-pressed="statusFilter === option.key"
+        @click="setStatusFilter(option.key)"
       >
-        <a
-          rel="noopener noreferrer"
-          target="_blank"
-          v-bind:class="{
-                disabled: this.isChapterDisabled(chapter),
-              }"
-          v-bind:href="chapter.chapterUrl"
-          >{{ chapter.chapterName }}</a
-        >
-      </div>
+        <strong>{{ option.count }}</strong><span>{{ option.label }}</span>
+      </button>
+    </div>
+    <p class="nd-status-filter-help">
+      绿色可下载，黄色需注意，红色已排除。点按统计色块可筛选；被隐藏的排除章节也可通过“已排除”查看。
+    </p>
+    <p v-if="visibleChapterCount === 0" class="nd-chapter-empty">
+      当前筛选条件下没有章节，请调整筛选方式。
+    </p>
+    <div class="nd-chapter-groups" :data-layout="layout">
+      <section
+        v-for="sectionObj in sectionsObj"
+        v-show="isSectionSeen(sectionObj)"
+        :key="sectionObj.sectionNumber ?? 'single-volume'"
+        class="nd-volume-group"
+      >
+        <h3 v-if="sectionObj.sectionName" class="nd-volume-label">
+          {{ sectionObj.sectionName }}
+        </h3>
+        <div class="nd-chapter-items">
+          <a
+            v-for="chapter in sectionObj.chpaters"
+            v-show="isChapterSeen(chapter)"
+            :key="chapter.chapterNumber"
+            class="nd-chapter-item"
+            :class="`is-${status(chapter)}`"
+            :href="isChapterDisabled(chapter) ? undefined : chapter.chapterUrl"
+            :target="isChapterDisabled(chapter) ? undefined : '_blank'"
+            rel="noopener noreferrer"
+            :title="chapterTitle(chapter)"
+            :aria-label="chapterAriaLabel(chapter)"
+            :aria-disabled="isChapterDisabled(chapter)"
+            @click="onChapterClick($event, chapter)"
+          >
+            <span class="nd-chapter-number">{{ chapterNumber(chapter) }}</span>
+            <span class="nd-chapter-name">{{ chapterName(chapter) }}</span>
+            <span class="nd-chapter-state"
+              ><svg class="nd-icon" aria-hidden="true">
+                <use :href="statusIcon(chapter)" /></svg
+              ><span>{{ statusLabel(chapter) }}</span></span
+            >
+          </a>
+        </div>
+      </section>
     </div>
   </div>
 </div>
